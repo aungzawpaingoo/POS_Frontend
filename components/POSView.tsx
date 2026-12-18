@@ -159,7 +159,7 @@
 //                 </Box>
 //               </Box>
 
-//               <Typography variant="h5" sx={{ fontWeight: 900, color: '#FDF8F9', letterSpacing: '-0.03em', mb: 2 }}>
+//               <Typography variant="h5" sx={{ fontWeight: 900, color: '#ffffff', letterSpacing: '-0.03em', mb: 2 }}>
 //                 {/* {totalCartValue.toLocaleString()}.00 MMK */}
 //                 {formatCurrency(totalCartValue)} MMK
 //               </Typography>
@@ -232,7 +232,7 @@
 //                   color: '#7A6069',
 //                   fontWeight: 700,
 //                   textTransform: 'none',
-//                   '&:hover': { borderColor: '#2563EB', color: '#2563EB', bgcolor: '#FDF8F9' }
+//                   '&:hover': { borderColor: '#2563EB', color: '#2563EB', bgcolor: '#F1F5FF' }
 //                 }}
 //               >
 //                 ပယ်ဖျက်ရန်
@@ -282,7 +282,7 @@
 //                 <Grid item xs={6} sm={4} key={product.id}>
 //                   <Card sx={{ border: '1px solid #F5E1E5', borderRadius: '8px', boxShadow: 'none', bgcolor: '#ffffff', display: 'flex', flexDirection: 'column', height: '100%' }}>
 
-//                     <Box sx={{ position: 'relative', width: '100%', pt: '100%', bgcolor: '#FDF8F9', borderBottom: '1px solid #F5E1E5', overflow: 'hidden' }}>
+//                     <Box sx={{ position: 'relative', width: '100%', pt: '100%', bgcolor: '#ffffff', borderBottom: '1px solid #F5E1E5', overflow: 'hidden' }}>
 //                       {imgUrl ? (
 //                         <img
 //                           src={imgUrl}
@@ -319,13 +319,13 @@
 //                         {userRole === 'employee' ? (
 //                           currentCartQty > 0 ? (
 //                             <Box display="flex" alignItems="center" justifyContent="space-between" sx={{ border: '2px solid #2D1520', borderRadius: '8px', bgcolor: '#ffffff', p: '2px 4px' }}>
-//                               <IconButton size="large" onClick={() => handleUpdateQuantity(product, 'decrement')} sx={{ color: '#2D1520', p: 1, '&:hover': { bgcolor: '#FDF8F9' } }}>
+//                               <IconButton size="large" onClick={() => handleUpdateQuantity(product, 'decrement')} sx={{ color: '#2D1520', p: 1, '&:hover': { bgcolor: '#F1F5FF' } }}>
 //                                 <RemoveIcon sx={{ fontSize: 22, fontWeight: 900 }} />
 //                               </IconButton>
 //                               <Typography sx={{ fontSize: '0.8rem', fontWeight: 900, color: '#2D1520', px: 1.5 }}>
 //                                 {currentCartQty}
 //                               </Typography>
-//                               <IconButton size="large" onClick={() => handleUpdateQuantity(product, 'increment')} sx={{ color: '#2D1520', p: 1, '&:hover': { bgcolor: '#FDF8F9' } }}>
+//                               <IconButton size="large" onClick={() => handleUpdateQuantity(product, 'increment')} sx={{ color: '#2D1520', p: 1, '&:hover': { bgcolor: '#F1F5FF' } }}>
 //                                 <AddIcon sx={{ fontSize: 22, fontWeight: 900 }} />
 //                               </IconButton>
 //                             </Box>
@@ -363,7 +363,7 @@
 //         {/* Right Section: Interactive Review Register Sidebar Panel */}
 //         <Grid item xs={12} md={5} lg={4} ref={cartSectionRef} sx={{ scrollMarginTop: '16px' }}>
 //           <Card sx={{ border: '1px solid #F5E1E5', borderRadius: '12px', boxShadow: 'none', bgcolor: '#ffffff', position: { md: 'sticky' }, top: '76px', display: 'flex', flexDirection: 'column', maxHeight: { md: 'calc(100vh - 110px)' } }}>
-//             <Box sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #F5E1E5', bgcolor: '#FDF8F9' }}>
+//             <Box sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #F5E1E5', bgcolor: '#ffffff' }}>
 //               <Typography variant="body1" sx={{ fontWeight: 800, color: '#2D1520' }}>
 //                 ပြန်လည်စစ်ဆေးရန်
 //               </Typography>
@@ -409,7 +409,7 @@
 //               )}
 //             </Box>
 
-//             <Box sx={{ p: 2, bgcolor: '#FDF8F9', borderTop: '1px solid #F5E1E5' }}>
+//             <Box sx={{ p: 2, bgcolor: '#ffffff', borderTop: '1px solid #F5E1E5' }}>
 //               <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
 //                 <Typography variant="body1" sx={{ fontWeight: 800, color: '#2D1520' }}>စုစုပေါင်းကျသင့်ငွေ</Typography>
 //                 <Typography variant="body1" sx={{ fontWeight: 900, color: '#2563EB' }}>
@@ -462,7 +462,7 @@
 
 "use client"
 
-import React, { useState, useEffect, useRef, useMemo } from 'react'
+import React, { useState, useEffect, useRef, useMemo, type ChangeEvent } from 'react'
 import {
   Box,
   Grid,
@@ -476,7 +476,11 @@ import {
   CircularProgress,
   InputAdornment,
   Chip,
-  Alert
+  Autocomplete,
+    Alert,
+    Skeleton,
+      Select,
+      MenuItem,
 } from '@mui/material'
 import {
   Search as SearchIcon,
@@ -486,23 +490,38 @@ import {
   Remove as RemoveIcon,
   TrendingUp as TrendingUpIcon,
   Warning as WarningIcon,
-  CategoryOutlined as CategoryIcon
+    CategoryOutlined as CategoryIcon,
+    RestartAlt as RestartAltIcon
 } from '@mui/icons-material'
 import { useAppState, Product } from '@/lib/store'
+import NoticeDialog, { type NoticeSeverity } from './NoticeDialog'
+import PaginationBar from './PaginationBar'
+import { useT } from '@/lib/i18n'
+import {
+  getDefaultUnit,
+  getProductUnits,
+  getUnitMultiplier,
+  getUnitPrice,
+  hasUnits,
+} from '@/lib/units'
 
 interface POSViewProps {
   onCheckout: (orderId: string, totalAmount: number) => void
+  isActive?: boolean
 }
 
 interface DiscountInputProps {
   productId: string
   initialValue: number | undefined
   discountType: 'percent' | 'flat'
-  onApply: (productId: string, value: number, type: 'percent' | 'flat' | 'clear') => void
+  unitName?: string | null
+  lineUnitPrice?: number
+  onApply: (productId: string, value: number, type: 'percent' | 'flat' | 'clear', unitName?: string | null, lineUnitPrice?: number) => void
 }
 
 // Optimized local input component to eliminate keystroke propagation lag
-function DiscountInput({ productId, initialValue, discountType, onApply }: DiscountInputProps) {
+function DiscountInput({ productId, initialValue, discountType, unitName, lineUnitPrice, onApply }: DiscountInputProps) {
+  const t = useT()
   const [localVal, setLocalVal] = useState<string>('')
 
   // Sync state only when initial value changes externally
@@ -514,9 +533,9 @@ function DiscountInput({ productId, initialValue, discountType, onApply }: Disco
     const inputVal = localVal === '' ? 0 : Number(localVal)
     if (isNaN(inputVal)) return
     if (inputVal === 0) {
-      onApply(productId, 0, 'clear')
+      onApply(productId, 0, 'clear', unitName, lineUnitPrice)
     } else {
-      onApply(productId, inputVal, discountType)
+      onApply(productId, inputVal, discountType, unitName, lineUnitPrice)
     }
   }
 
@@ -525,7 +544,7 @@ function DiscountInput({ productId, initialValue, discountType, onApply }: Disco
       variant="standard"
       type="number"
       size="medium"
-      placeholder={discountType === 'percent' ? "လျော့မည့် %" : "လျော့မည့် ကျပ်"}
+      placeholder={discountType === 'percent' ? t('pos.discountPercent') : t('pos.discountAmount')}
       value={localVal}
       onChange={(e) => setLocalVal(e.target.value)}
       onBlur={handleCommit}
@@ -554,13 +573,23 @@ function DiscountInput({ productId, initialValue, discountType, onApply }: Disco
   )
 }
 
-export default function POSView({ onCheckout }: POSViewProps) {
+export default function POSView({ onCheckout, isActive = true }: POSViewProps) {
   //const { state, dispatch, fetchInventory, checkoutCart } = useAppState()
   const { state, dispatch, fetchInventory, checkoutCart, applyDiscountToCartItem } = useAppState()
-  const { products, cart, metrics, user, isLoading, error } = state
+  const { products, cart, metrics, user, isInventoryLoading, error, pagination, categories } = state
+
+  // Selected selling unit per product card (only used when the product has conversion enabled).
+  const [unitSelections, setUnitSelections] = useState<Record<string, string>>({})
 
   const [searchQuery, setSearchQuery] = useState('')
+    const [searchInput, setSearchInput] = useState('')
+    const [notice, setNotice] = useState<{ open: boolean; message: string; severity: NoticeSeverity }>({
+      open: false,
+      message: '',
+      severity: 'info'
+    })
   const [selectedCategory, setSelectedCategory] = useState('All')
+  const [page, setPage] = useState(1)
   const [processing, setProcessing] = useState(false)
   const [localError, setLocalError] = useState<string | null>(null)
 
@@ -568,44 +597,120 @@ export default function POSView({ onCheckout }: POSViewProps) {
 
   const cartSectionRef = useRef<HTMLDivElement>(null)
   const userRole = user?.role === 'owner' ? 'owner' : 'employee'
+    const t = useT()
 
+  // Only the visible tab fetches, otherwise the two screens would overwrite each other's page.
   useEffect(() => {
-    fetchInventory()
-  }, [])
+    if (!isActive) return
+      fetchInventory({
+        search: searchQuery,
+        category: selectedCategory === 'All' ? '' : selectedCategory,
+        page,
+      })
+  }, [isActive, searchQuery, selectedCategory, page])
 
-  const categories = useMemo(() => {
-    return ["All", ...Array.from(new Set(products.map(p => p.category?.trim() || "Unassigned"))).filter(Boolean)]
-  }, [products])
+      // Search is committed only on button press (or Enter), so typing never fires a request.
+            // An empty field turns the same button into a reset that clears term, category and page.
+      const handleSearchSubmit = () => {
+        const next = searchInput.trim()
 
-  const handleUpdateQuantity = (product: Product, action: 'increment' | 'decrement') => {
-    const unit_sold = 'main' 
-    const existingCartItem = cart.find(item => item.product.id === product.id && item.unit_sold === unit_sold)
+              if (next === '') {
+                if (searchQuery === '' && selectedCategory === 'All' && page === 1) return
+                setSearchInput('')
+                setSearchQuery('')
+                setSelectedCategory('All')
+                setPage(1)
+                return
+              }
+
+        const termChanged = next !== searchQuery
+        const pageChanged = page !== 1
+      setPage(1)
+        if (termChanged) setSearchQuery(next)
+        if (!termChanged && !pageChanged) {
+          fetchInventory({
+            search: next,
+            category: selectedCategory === 'All' ? '' : selectedCategory,
+            page: 1,
+          })
+        }
+    }
+
+          const isSearchEmpty = searchInput.trim() === ''
+
+    const handleCategorySelect = (category: string) => {
+      setSelectedCategory(category)
+    setPage(1)
+    }
+
+  const handlePageChange = (nextPage: number) => {
+    setPage(nextPage)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const availableCategories = useMemo(() => {
+      const unique = new Set<string>()
+      ;(categories || []).forEach((cat) => {
+        const value = cat?.trim()
+        if (value) unique.add(value)
+      })
+      return Array.from(unique).sort((a, b) => a.localeCompare(b))
+  }, [categories])
+
+  // Base-unit demand of the whole cart, so converted lines never oversell shared stock.
+    const baseQtyInCart = (product: Product) => {
+      return cart.reduce((sum, item) => {
+        if (item.product.id !== product.id) return sum
+        return sum + item.quantity * getUnitMultiplier(
+          (product.units || []).find((unit) => unit.unit_name === item.unit_name) || null
+        )
+      }, 0)
+    }
+
+    const handleUpdateQuantity = (product: Product, action: 'increment' | 'decrement', unitName?: string | null) => {
+      const unit_sold = 'main'
+      // Products without conversion keep the legacy identity (no unit_name) so nothing changes for them.
+      const lineUnit = hasUnits(product)
+        ? (unitName ?? getDefaultUnit(product)?.unit_name ?? null)
+        : null
+
+      const existingCartItem = cart.find(item =>
+        item.product.id === product.id &&
+        item.unit_sold === unit_sold &&
+        (item.unit_name ?? null) === lineUnit
+      )
     const currentQty = existingCartItem ? existingCartItem.quantity : 0
 
     if (action === 'increment') {
-      if (product.stock > currentQty) {
-        dispatch({ type: 'ADD_TO_CART', payload: { productId: product.id, quantity: 1, unit_sold } })
+        const line = (product.units || []).find((unit) => unit.unit_name === lineUnit) || null
+        const step = getUnitMultiplier(line)
+        if (Number(product.stock) - baseQtyInCart(product) >= step) {
+          dispatch({ type: 'ADD_TO_CART', payload: { productId: product.id, quantity: 1, unit_sold, product, unit_name: lineUnit } })
       } else {
-        alert('သတိပေးချက်: ရွေးချယ်ထားသောပစ္စည်းမှာ လက်ကျန်မရှိတော့ပါ။')
+          setNotice({ open: true, message: t('pos.outOfStockAlert'), severity: 'error' })
       }
     } else if (action === 'decrement') {
       if (currentQty > 0) {
-        dispatch({ type: 'UPDATE_CART_QUANTITY', payload: { productId: product.id, quantity: currentQty - 1, unit_sold } })
+          dispatch({ type: 'UPDATE_CART_QUANTITY', payload: { productId: product.id, quantity: currentQty - 1, unit_sold, unit_name: lineUnit } })
       }
     }
   }
 
-  const handleApplyDiscount = (productId: string, value: number, type: 'percent' | 'flat' | 'clear') => {
-    const targetItem = cart.find(item => item.product.id === productId && item.unit_sold === 'main')
+  const handleApplyDiscount = (productId: string, value: number, type: 'percent' | 'flat' | 'clear', unitName?: string | null, lineUnitPrice?: number) => {
+      const lineId = `${productId}::${unitName ?? ''}`
+      const targetItem = cart.find(item =>
+        item.product.id === productId && (item.unit_name ?? null) === (unitName ?? null)
+      )
     if (!targetItem) return
 
     setCartMetadata(prev => {
       const updated = { ...prev }
       
       if (type === 'clear' || value <= 0) {
-        delete updated[productId]
+          delete updated[lineId]
       } else {
-        const basePrice = Number(targetItem.product.price)
+          // Discounts are computed off the selected unit price, not the base product price.
+          const basePrice = lineUnitPrice !== undefined ? lineUnitPrice : Number(targetItem.product.price)
         let finalPrice = basePrice
 
         if (type === 'percent') {
@@ -614,7 +719,7 @@ export default function POSView({ onCheckout }: POSViewProps) {
           finalPrice = basePrice - value
         }
 
-        updated[productId] = {
+          updated[lineId] = {
           discountType: type,
           discountValue: value,
           customPrice: Math.max(0, Math.floor(finalPrice))
@@ -623,7 +728,7 @@ export default function POSView({ onCheckout }: POSViewProps) {
       return updated
     })
 
-    applyDiscountToCartItem(productId, value, type)
+      applyDiscountToCartItem(productId, value, type, unitName)
     
   }
 
@@ -642,8 +747,10 @@ export default function POSView({ onCheckout }: POSViewProps) {
   
   const totalCartValue = useMemo(() => {
     return cart.reduce((sum, item) => {
-      const meta = cartMetadata[item.product.id]
-      const activePrice = meta?.customPrice !== undefined ? meta.customPrice : Number(item.product.price)
+        const meta = cartMetadata[`${item.product.id}::${item.unit_name ?? ''}`]
+        const activePrice = meta?.customPrice !== undefined
+          ? meta.customPrice
+          : getUnitPrice(item.product, (item.product.units || []).find(u => u.unit_name === item.unit_name) || null)
       return sum + (activePrice * item.quantity)
     }, 0)
   }, [cart, cartMetadata])
@@ -669,13 +776,8 @@ export default function POSView({ onCheckout }: POSViewProps) {
     }
   }
 
-  const filteredProducts = useMemo(() => {
-    return products.filter(p => {
-      const matchesSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase()) || p.sku.toLowerCase().includes(searchQuery.toLowerCase())
-      const matchesCategory = selectedCategory === 'All' || (p.category?.trim() || 'Unassigned') === selectedCategory
-      return matchesSearch && matchesCategory
-    })
-  }, [products, searchQuery, selectedCategory])
+  // Search and category filtering already happened server-side, so the page is rendered as-is.
+    const filteredProducts = products
 
   const getFullImageUrl = (imageUrl: string | null | undefined) => {
     if (!imageUrl) return null
@@ -685,14 +787,7 @@ export default function POSView({ onCheckout }: POSViewProps) {
     return `${cleanBackendUrl}${cleanImagePath}`
   }
 
-  if (isLoading && products.length === 0) {
-    return (
-      <Box display="flex" flexDirection="column" alignItems="center" justifyContent="center" minHeight="60vh" gap={2}>
-        <CircularProgress size={40} thickness={4} sx={{ color: '#2563EB' }} />
-        <Typography color="textSecondary" variant="body2" sx={{ fontWeight: 600 }}>ဒေတာများ ရယူနေပါသည်...</Typography>
-      </Box>
-    )
-  }
+  const showSkeleton = isInventoryLoading && products.length === 0
 
   return (
     <Box sx={{ width: '100%', pb: 4 }}>
@@ -722,16 +817,16 @@ export default function POSView({ onCheckout }: POSViewProps) {
               <Box>
                 <Box display="flex" alignItems="center" gap={1}>
                   <ShoppingCartIcon sx={{ color: 'white' }} />
-                  <Typography variant="subtitle1" sx={{ fontWeight: 800, mb: 2 }}>လက်ရှိရွေးချယ်ထားသောပစ္စည်း</Typography>
+                                    <Typography variant="subtitle1" sx={{ fontWeight: 800, mb: 2 }}>{t('pos.currentSelection', 'လက်ရှိရွေးချယ်ထားသောပစ္စည်း')}</Typography>
                 </Box>
               </Box>
 
-              <Typography variant="h5" sx={{ fontWeight: 900, color: '#FDF8F9', letterSpacing: '-0.03em', mb: 2 }}>
+              <Typography variant="h5" sx={{ fontWeight: 900, color: '#ffffff', letterSpacing: '-0.03em', mb: 2 }}>
                 {formatCurrency(totalCartValue)} MMK
               </Typography>
 
               <Typography variant="caption" sx={{ color: 'white', fontWeight: 600, display: 'block', mt: 0.5 }}>
-                {totalItemsCount} ပစ္စည်းစုစုပေါင်း (ကြည့်ရှုရန် နှိပ်ပါ)
+                                {totalItemsCount} {t('pos.itemsTotal', 'ပစ္စည်းစုစုပေါင်း (ကြည့်ရှုရန် နှိပ်ပါ)')}
               </Typography>
             </CardContent>
           </Card>
@@ -741,10 +836,10 @@ export default function POSView({ onCheckout }: POSViewProps) {
               <Box>
                 <Box display="flex" alignItems="center" gap={1}>
                   <TrendingUpIcon sx={{ color: '#2563EB' }} />
-                  <Typography variant="subtitle1" sx={{ fontWeight: 800 }} color="#2D1520">ယနေ့ဆိုင်တွင်း စစုပေါင်းအရောင်းရရှိမှု</Typography>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 800 }} color="#2D1520">{t('pos.todaySales')}</Typography>
                 </Box>
                 <Typography variant="caption" sx={{ color: '#7A6069', fontWeight: 600, display: 'block', mt: 0.5 }}>
-                  {metrics?.transactionsCount || 0} ကြိမ် ရောင်းချပြီး
+                                  {metrics?.transactionsCount || 0}{t('pos.timesSuffix')}
                 </Typography>
               </Box>
               <Typography variant="h4" sx={{ fontWeight: 900, color: '#2563EB', letterSpacing: '-0.03em' }}>
@@ -760,13 +855,21 @@ export default function POSView({ onCheckout }: POSViewProps) {
         
         {/* Left Section: Catalog Core Engine */}
         <Grid item xs={12} md={7} lg={8}>
-          <Box display="flex" alignItems="center" gap={1.5} mb={2}>
+          <Box display="flex" alignItems="center" gap={1.5} mb={1.5}>
             <TextField
               fullWidth
               size="medium"
-              placeholder={userRole === 'employee' ? "...ရှာဖွေရန်" : "ကုန်ပစ္စည်းလက်ကျန် အခြေအနေစစ်ဆေးရန်..."}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={userRole === 'employee'
+                              ? t('pos.searchPlaceholderEmployee', '...ရှာဖွေရန်')
+                              : t('pos.searchPlaceholderOwner', 'ကုန်ပစ္စည်းလက်ကျန် အခြေအနေစစ်ဆေးရန်...')}
+                        value={searchInput}
+                        onChange={(e) => setSearchInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault()
+                            handleSearchSubmit()
+                          }
+                        }}
               InputProps={{
                 startAdornment: (
                   <InputAdornment position="start">
@@ -774,7 +877,56 @@ export default function POSView({ onCheckout }: POSViewProps) {
                   </InputAdornment>
                 ),
               }}
+                        sx={{
+                          '& .MuiOutlinedInput-root': {
+                                                    height: 52,
+                            backgroundColor: '#ffffff',
+                            borderRadius: '8px',
+                            '& fieldset': { borderColor: '#F5E1E5' },
+                            '&:hover fieldset': { borderColor: '#C4A3AF' },
+                            '&.Mui-focused fieldset': { borderColor: '#2563EB' }
+                          }
+                        }}
             />
+                      <Button
+                                              variant={isSearchEmpty ? 'outlined' : 'contained'}
+                        disableElevation
+                        onClick={handleSearchSubmit}
+                                              disabled={isInventoryLoading}
+                                              aria-label={isSearchEmpty ? t('common.reset', 'ပြန်လည်သတ်မှတ်') : t('common.search', 'ရှာဖွေရန်')}
+                                              title={isSearchEmpty ? t('common.reset', 'ပြန်လည်သတ်မှတ်') : t('common.search', 'ရှာဖွေရန်')}
+                        sx={{
+                          flexShrink: 0,
+                                                width: 52,
+                                                minWidth: 52,
+                                                height: 52,
+                                                px: 0,
+                                                py: 0,
+                                                bgcolor: isSearchEmpty ? '#ffffff' : '#2563EB',
+                                                color: isSearchEmpty ? '#7A6069' : '#ffffff',
+                                                borderColor: '#F5E1E5',
+                          borderRadius: '8px',
+                          boxShadow: 'none',
+                                                '&:hover': {
+                                                  bgcolor: isSearchEmpty ? '#F1F5FF' : '#1D4ED8',
+                                                  borderColor: isSearchEmpty ? '#2563EB' : '#1D4ED8',
+                                                  color: isSearchEmpty ? '#2563EB' : '#ffffff',
+                                                  boxShadow: 'none'
+                                                },
+                                                '&.Mui-disabled': {
+                                                  bgcolor: isSearchEmpty ? '#ffffff' : '#2563EB',
+                                                  color: isSearchEmpty ? '#A88F98' : '#ffffff',
+                                                  borderColor: '#F5E1E5',
+                                                  opacity: 0.65
+                                                }
+                        }}
+                      >
+                                              {isInventoryLoading
+                                                                      ? <CircularProgress size={18} sx={{ color: isSearchEmpty ? '#A88F98' : '#ffffff' }} />
+                                                                      : (isSearchEmpty
+                                                                          ? <RestartAltIcon sx={{ fontSize: 22 }} />
+                                                                          : <SearchIcon sx={{ fontSize: 22 }} />)}
+                      </Button>
             {userRole === 'employee' && totalItemsCount > 0 && (
               <Button
                 variant="outlined"
@@ -789,48 +941,84 @@ export default function POSView({ onCheckout }: POSViewProps) {
                   color: '#7A6069',
                   fontWeight: 700,
                   textTransform: 'none',
-                  '&:hover': { borderColor: '#2563EB', color: '#2563EB', bgcolor: '#FDF8F9' }
+                  '&:hover': { borderColor: '#2563EB', color: '#2563EB', bgcolor: '#F1F5FF' }
                 }}
               >
-                ပယ်ဖျက်ရန်
+                                {t('pos.clearCart')}
               </Button>
             )}
           </Box>
 
-          {/* Scrolling Categories Strip */}
-          <Box sx={{ display: 'flex', gap: 1, mb: 2.5, overflowX: 'auto', pb: 0.5 }}>
-            {categories.map((category) => (
-              <Chip
-                key={`filter-chip-${category}`}
-                label={category}
-                size="small"
-                onClick={() => setSelectedCategory(category)}
-                variant={selectedCategory === category ? "filled" : "outlined"}
-                sx={{
-                  fontSize: "0.85rem",
-                  height: 40,
-                  borderRadius: "6px",
-                  border: "1px solid #F5E1E5",
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  ...(selectedCategory === category ? {
-                    bgcolor: "#2563EB",
-                    color: "#ffffff",
-                    "&:hover": { bgcolor: "#2563EB" }
-                  } : {
-                    bgcolor: "#ffffff",
-                    color: "#7A6069",
-                    "&:hover": { borderColor: '#C4A3AF' }
-                  })
-                }}
-              />
-            ))}
+                    {/* Searchable, alphabetised category dropdown */}
+                    <Box sx={{ mb: 2.5 }}>
+                      <Autocomplete
+                        size="medium"
+                        options={availableCategories}
+                        value={selectedCategory === 'All' ? null : selectedCategory}
+                        onChange={(_, value) => handleCategorySelect(value || 'All')}
+                        noOptionsText={t('common.noCategory', 'အမျိုးအစား မတွေ့ပါ')}
+                        renderInput={(params) => (
+                          <TextField
+                            {...params}
+                                                    placeholder={selectedCategory === 'All' ? t('common.allCategories', 'အမျိုးအစား အားလုံး') : selectedCategory}
+                            sx={{
+                              '& .MuiOutlinedInput-root': {
+                                backgroundColor: '#ffffff',
+                                borderRadius: '8px',
+                                '& fieldset': { borderColor: '#F5E1E5' },
+                                '&:hover fieldset': { borderColor: '#C4A3AF' },
+                                '&.Mui-focused fieldset': { borderColor: '#2563EB' }
+                              }
+                            }}
+                          />
+                        )}
+                        slotProps={{
+                          paper: {
+                            sx: {
+                              borderRadius: '6px',
+                              border: '1px solid #F5E1E5',
+                              boxShadow: '0 10px 30px rgba(45,21,32,0.10)',
+                              '& .MuiAutocomplete-option': {
+                                fontSize: '0.85rem',
+                                fontWeight: 600,
+                                color: '#2D1520'
+                              }
+                            }
+                          }
+                        }}
+                      />
           </Box>
 
           {/* Product Cards Grid Layout */}
-          <Grid container spacing={1.5}>
+                    <Grid container spacing={1.5} sx={{ opacity: isInventoryLoading && !showSkeleton ? 0.55 : 1, transition: 'opacity 0.15s ease' }}>
+                      {showSkeleton && Array.from({ length: 8 }).map((_, i) => (
+                        <Grid item xs={6} sm={4} key={`pos-skeleton-${i}`}>
+                          <Card sx={{ border: '1px solid #F5E1E5', borderRadius: '8px', boxShadow: 'none', bgcolor: '#ffffff' }}>
+                            <Skeleton variant="rectangular" sx={{ width: '100%', pt: '100%', bgcolor: '#ffffff' }} />
+                            <CardContent sx={{ p: '12px !important' }}>
+                              <Skeleton width="80%" height={16} />
+                              <Skeleton width="55%" height={12} sx={{ mt: 0.5 }} />
+                              <Skeleton width="70%" height={20} sx={{ mt: 1.5 }} />
+                              <Skeleton variant="rectangular" height={34} sx={{ mt: 1.5, borderRadius: '8px' }} />
+                            </CardContent>
+                          </Card>
+                        </Grid>
+                      ))}
+
             {filteredProducts.map((product) => {
-              const existingCartItem = cart.find(item => item.product.id === product.id && item.unit_sold === 'main')
+                          const productUnits = getProductUnits(product)
+                          // Only conversion-enabled products get a unit selector; everything else is untouched.
+                          const selectedUnitName = productUnits.length > 0
+                            ? (unitSelections[product.id] ?? getDefaultUnit(product)?.unit_name ?? '')
+                            : ''
+                          const selectedUnit = productUnits.find(u => u.unit_name === selectedUnitName) || null
+                          const linePrice = getUnitPrice(product, selectedUnit)
+
+                          const existingCartItem = cart.find(item =>
+                            item.product.id === product.id &&
+                            item.unit_sold === 'main' &&
+                            (item.unit_name ?? null) === (productUnits.length > 0 ? (selectedUnitName || null) : null)
+                          )
               const currentCartQty = existingCartItem ? existingCartItem.quantity : 0
               const imgUrl = getFullImageUrl(product.image_url)
               const isLowStock = product.stock <= 10
@@ -839,7 +1027,7 @@ export default function POSView({ onCheckout }: POSViewProps) {
                 <Grid item xs={6} sm={4} key={product.id}>
                   <Card sx={{ border: '1px solid #F5E1E5', borderRadius: '8px', boxShadow: 'none', bgcolor: '#ffffff', display: 'flex', flexDirection: 'column', height: '100%' }}>
                     
-                    <Box sx={{ position: 'relative', width: '100%', pt: '100%', bgcolor: '#FDF8F9', borderBottom: '1px solid #F5E1E5', overflow: 'hidden' }}>
+                    <Box sx={{ position: 'relative', width: '100%', pt: '100%', bgcolor: '#ffffff', borderBottom: '1px solid #F5E1E5', overflow: 'hidden' }}>
                       {imgUrl ? (
                         <img
                           src={imgUrl}
@@ -866,23 +1054,51 @@ export default function POSView({ onCheckout }: POSViewProps) {
                       <Box sx={{ mt: 1.5 }}>
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, mb: 1.5 }}>
                           <Typography variant="body2" sx={{ fontWeight: 900, color: '#2563EB', fontSize: '0.8rem' }}>
-                            {formatCurrency(product.price)} MMK
+                                                  {formatCurrency(linePrice)} MMK
                           </Typography>
                           <Typography variant="caption" sx={{ fontWeight: 600, color: isLowStock ? '#2563EB' : '#7A6069', fontSize: '0.72rem', display: 'block' }}>
                             Avail: {Math.floor(product.stock)}
                           </Typography>
                         </Box>
 
+                                              {productUnits.length > 0 && (
+                                                <Select
+                                                  size="small"
+                                                  value={selectedUnitName}
+                                                  onChange={(e) => setUnitSelections(prev => ({ ...prev, [product.id]: e.target.value }))}
+                                                  disabled={isInventoryLoading}
+                                                  sx={{
+                                                    width: '100%',
+                                                    mb: 1,
+                                                    fontSize: '0.75rem',
+                                                    fontWeight: 700,
+                                                    color: '#2D1520',
+                                                    borderRadius: '4px',
+                                                    bgcolor: '#ffffff',
+                                                    '& .MuiOutlinedInput-notchedOutline': { borderColor: '#F5E1E5' },
+                                                    '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: '#C4A3AF' },
+                                                    '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: '#2563EB' },
+                                                    '& .MuiSelect-select': { py: 0.75 }
+                                                  }}
+                                                >
+                                                  {productUnits.map((unit) => (
+                                                    <MenuItem key={`${product.id}-${unit.unit_name}`} value={unit.unit_name} sx={{ fontSize: '0.78rem', fontWeight: 600 }}>
+                                                      {unit.unit_name}
+                                                    </MenuItem>
+                                                  ))}
+                                                </Select>
+                                              )}
+
                         {userRole === 'employee' ? (
                           currentCartQty > 0 ? (
                             <Box display="flex" alignItems="center" justifyContent="space-between" sx={{ border: '2px solid #2D1520', borderRadius: '8px', bgcolor: '#ffffff', p: '2px 4px' }}>
-                              <IconButton size="large" onClick={() => handleUpdateQuantity(product, 'decrement')} sx={{ color: '#2D1520', p: 1, '&:hover': { bgcolor: '#FDF8F9' } }}>
+                                                    <IconButton size="large" onClick={() => handleUpdateQuantity(product, 'decrement', selectedUnitName || null)} sx={{ color: '#2D1520', p: 1, '&:hover': { bgcolor: '#F1F5FF' } }}>
                                 <RemoveIcon sx={{ fontSize: 22, fontWeight: 900 }} />
                               </IconButton>
                               <Typography sx={{ fontSize: '0.8rem', fontWeight: 900, color: '#2D1520', px: 1.5 }}>
                                 {currentCartQty}
                               </Typography>
-                              <IconButton size="large" onClick={() => handleUpdateQuantity(product, 'increment')} sx={{ color: '#2D1520', p: 1, '&:hover': { bgcolor: '#FDF8F9' } }}>
+                                                    <IconButton size="large" onClick={() => handleUpdateQuantity(product, 'increment', selectedUnitName || null)} sx={{ color: '#2D1520', p: 1, '&:hover': { bgcolor: '#F1F5FF' } }}>
                                 <AddIcon sx={{ fontSize: 22, fontWeight: 900 }} />
                               </IconButton>
                             </Box>
@@ -892,16 +1108,16 @@ export default function POSView({ onCheckout }: POSViewProps) {
                               variant="contained"
                               size="large"
                               disabled={product.stock <= 0}
-                              onClick={() => handleUpdateQuantity(product, 'increment')}
+                                                    onClick={() => handleUpdateQuantity(product, 'increment', selectedUnitName || null)}
                               sx={{ bgcolor: '#2D1520', boxShadow: 'none', borderRadius: '8px', fontWeight: 800, textTransform: 'none', fontSize: '0.9rem', py: 1.2, '&:hover': { bgcolor: '#422030' } }}
                             >
-                              {product.stock <= 0 ? 'Out of Stock' : 'ရွေးချယ်ရန်'}
+                              {product.stock <= 0 ? 'Out of Stock' : t('pos.select', 'ရွေးချယ်ရန်')}
                             </Button>
                           )
                         ) : (
                           <Chip 
                             icon={isLowStock ? <WarningIcon sx={{ fontSize: '12px !important' }} /> : undefined} 
-                            label={isLowStock ? "ပစ္စည်းလိုနေပါသည်" : "အဆင်ပြေပါသည်"} 
+                            label={isLowStock ? t('pos.lowStock') : t('pos.inStock')} 
                             size="small"
                             variant="filled"
                             color={isLowStock ? "error" : "success"}
@@ -915,15 +1131,38 @@ export default function POSView({ onCheckout }: POSViewProps) {
               )
             })}
           </Grid>
+
+                    {!isInventoryLoading && filteredProducts.length === 0 && (
+                      <Box sx={{ py: 6, textAlign: 'center', border: '1px dashed #F5E1E5', borderRadius: '12px', bgcolor: '#ffffff' }}>
+                        <Typography sx={{ fontWeight: 800, color: '#7A6069' }}>
+                                                  {t('pos.emptyTitle', 'ပစ္စည်းများ မတွေ့ပါ')}
+                        </Typography>
+                        <Typography variant="caption" sx={{ color: '#A88F98', fontWeight: 600 }}>
+                                                  {t('pos.emptyHint', 'ရှာဖွေမှု သို့မဟုတ် အမျိုးအစား ပြောင်းလဲကြည့်ပါ')}
+                        </Typography>
+                      </Box>
+                    )}
+
+                    {filteredProducts.length > 0 && (
+                      <PaginationBar
+                                              page={page}
+                        totalPages={pagination.totalPages}
+                        totalItems={pagination.totalItems}
+                        limit={pagination.limit}
+                        hasNextPage={pagination.hasNextPage}
+                        loading={isInventoryLoading}
+                        onPageChange={handlePageChange}
+                      />
+                    )}
         </Grid>
 
         {/* Right Section: Interactive Review Register Sidebar Panel */}
         <Grid item xs={12} md={5} lg={4} ref={cartSectionRef} sx={{ scrollMarginTop: '16px' }}>
           <Card sx={{ border: '1px solid #F5E1E5', borderRadius: '12px', boxShadow: 'none', bgcolor: '#ffffff', position: { md: 'sticky' }, top: '76px', display: 'flex', flexDirection: 'column', maxHeight: { md: 'calc(100vh - 110px)' } }}>
-            <Box sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #F5E1E5', bgcolor: '#FDF8F9' }}>
+            <Box sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #F5E1E5', bgcolor: '#ffffff' }}>
               <Typography variant="body1" sx={{ fontWeight: 800, color: '#2D1520' }}>
-                ပြန်လည်စစ်ဆေးရန်
-              </Typography>
+                {t('pos.reviewCart', 'ပြန်လည်စစ်ဆေးရန်')}
+                            </Typography>
               {userRole === 'employee' && totalItemsCount > 0 && (
                 <IconButton onClick={handleResetCart} color="error" size="small" sx={{ p: 0.5 }}>
                   <DeleteIcon fontSize="small" />
@@ -934,30 +1173,38 @@ export default function POSView({ onCheckout }: POSViewProps) {
             {/* Main Interactive Cart Row Map Panel Container */}
             <Box sx={{ flexGrow: 1, overflowY: 'auto', p: 1.5, minHeight: '220px', display: 'flex', flexDirection: 'column', gap: 1 }}>
               {cart.map((item) => {
-                const basePrice = Number(item.product.price)
-                const meta = cartMetadata[item.product.id] || {}
+                              const lineUnit = (item.product.units || []).find(u => u.unit_name === item.unit_name) || null
+                              // Converted lines show their own unit price; plain products keep the base price.
+                              const basePrice = lineUnit ? getUnitPrice(item.product, lineUnit) : Number(item.product.price)
+                              const lineKey = `${item.product.id}::${item.unit_name ?? ''}`
+                              const meta = cartMetadata[lineKey] || {}
                 const itemActivePrice = meta.customPrice !== undefined ? meta.customPrice : basePrice
                 const activeDiscountType = meta.discountType || 'percent'
 
                 return (
-                  <Box key={`sidebar-item-${item.product.id}-${item.unit_sold}`}>
+                                <Box key={`sidebar-item-${lineKey}-${item.unit_sold}`}>
                     <Box display="flex" justifyContent="space-between" alignItems="center" sx={{ py: 1.5 }}>
                       <Box sx={{ flexGrow: 1, mr: 1, maxWidth: '210px' }}>
                         <Typography variant="body1" sx={{ fontWeight: 800, color: '#2D1520' }}>
                           {item.product.name}
+                                        {item.unit_name && (
+                                          <Box component="span" sx={{ ml: 0.75, fontSize: '0.7rem', fontWeight: 800, color: '#2563EB' }}>
+                                            / {item.unit_name}
+                                          </Box>
+                                        )}
                         </Typography>
                         
                         <Typography variant="caption" sx={{ color: '#7A6069', fontWeight: 900, display: 'block', mt: 0.25, fontSize: '15px' }}>
-                          မူရင်းဈေး: {formatCurrency(basePrice)} Ks
+                          {t('pos.basePrice')}: {formatCurrency(basePrice)} Ks
                         </Typography>
 
                         {/* Redesigned Premium Layout Segment for Discounts */}
-                        <Box sx={{ mt: 1.5, p: 1, borderRadius: '8px', border: '1px dashed #F5E1E5', bgcolor: '#FAFAFA' }}>
+                        <Box sx={{ mt: 1.5, p: 1, borderRadius: '8px', border: '1px dashed #F5E1E5', bgcolor: '#ffffff' }}>
                           <Box display="flex" gap={0.5} sx={{ mb: 1 }}>
                             {[5, 10].map((pct) => (
                               <Box
-                                key={`pct-chip-${item.product.id}-${pct}`}
-                                onClick={() => handleApplyDiscount(item.product.id, pct, 'percent')}
+                                                              key={`pct-chip-${lineKey}-${pct}`}
+                                                              onClick={() => handleApplyDiscount(item.product.id, pct, 'percent', item.unit_name ?? null, basePrice)}
                                 sx={{
                                   fontSize: '14px',
                                   fontWeight: 800,
@@ -978,7 +1225,7 @@ export default function POSView({ onCheckout }: POSViewProps) {
                             
                             {meta.customPrice !== undefined && (
                               <Box
-                                onClick={() => handleApplyDiscount(item.product.id, 0, 'clear')}
+                                                              onClick={() => handleApplyDiscount(item.product.id, 0, 'clear', item.unit_name ?? null, basePrice)}
                                 sx={{
                                   fontSize: '14px',
                                   fontWeight: 800,
@@ -1003,6 +1250,8 @@ export default function POSView({ onCheckout }: POSViewProps) {
                               productId={item.product.id}
                               initialValue={meta.discountValue}
                               discountType={activeDiscountType}
+                                                          unitName={item.unit_name ?? null}
+                                                          lineUnitPrice={basePrice}
                               onApply={handleApplyDiscount}
                              
                             />
@@ -1024,22 +1273,22 @@ export default function POSView({ onCheckout }: POSViewProps) {
 
                         {/* Calculated Live Outputs */}
                         <Typography variant="caption" sx={{ fontWeight: 700, color: '#2563EB', display: 'block', mt: 1 }}>
-                          ယခုရောင်းဈေး: {formatCurrency(itemActivePrice)} MMK
+                          {t('pos.currentPrice')}: {formatCurrency(itemActivePrice)} MMK
                         </Typography>
                         <Typography variant="caption" sx={{ fontWeight: 600, color: '#7A6069', display: 'block' }}>
-                          စုစုပေါင်းကျသင့်ငွေ: {formatCurrency(itemActivePrice * item.quantity)} MMK
+                          {t('pos.lineTotal')}: {formatCurrency(itemActivePrice * item.quantity)} MMK
                         </Typography>
                       </Box>
                       
                       {/* Quantity Select Counter Controls */}
                       <Box display="flex" alignItems="center" gap={0.5} sx={{ border: '1.5px solid #2D1520', borderRadius: '6px', bgcolor: '#ffffff', p: '2px 4px' }}>
-                        <IconButton size="small" onClick={() => handleUpdateQuantity(item.product, 'decrement')} sx={{ p: 0.75, color: '#2D1520' }}>
+                        <IconButton size="small" onClick={() => handleUpdateQuantity(item.product, 'decrement', item.unit_name ?? null)} sx={{ p: 0.75, color: '#2D1520' }}>
                           <RemoveIcon sx={{ fontSize: 18, fontWeight: 900 }} />
                         </IconButton>
                         <Typography sx={{ fontSize: '1.05rem', fontWeight: 900, color: '#2D1520', minWidth: '24px', textAlign: 'center' }}>
                           {item.quantity}
                         </Typography>
-                        <IconButton size="small" onClick={() => handleUpdateQuantity(item.product, 'increment')} sx={{ p: 0.75, color: '#2D1520' }}>
+                                                <IconButton size="small" onClick={() => handleUpdateQuantity(item.product, 'increment', item.unit_name ?? null)} sx={{ p: 0.75, color: '#2D1520' }}>
                           <AddIcon sx={{ fontSize: 18, fontWeight: 900 }} />
                         </IconButton>
                       </Box>
@@ -1051,15 +1300,15 @@ export default function POSView({ onCheckout }: POSViewProps) {
               {totalItemsCount === 0 && (
                 <Box sx={{ py: 6, my: 'auto', textAlign: 'center' }}>
                   <ShoppingCartIcon sx={{ fontSize: 36, color: '#F5E1E5', mb: 1 }} />
-                  <Typography variant="body1" sx={{ color: '#C4A3AF', fontWeight: 600, display: 'block' }}>ခြင်းတောင်းထဲတွင် ပစ္စည်းမရှိပါ။</Typography>
+                                    <Typography variant="body1" sx={{ color: '#C4A3AF', fontWeight: 600, display: 'block' }}>{t('pos.emptyCart', 'ခြင်းတောင်းထဲတွင် ပစ္စည်းမရှိပါ။')}</Typography>
                 </Box>
               )}
             </Box>
 
             {/* Absolute Grand Summary Panel */}
-            <Box sx={{ p: 2, bgcolor: '#FDF8F9', borderTop: '1px solid #F5E1E5' }}>
+            <Box sx={{ p: 2, bgcolor: '#ffffff', borderTop: '1px solid #F5E1E5' }}>
               <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
-                <Typography variant="body1" sx={{ fontWeight: 800, color: '#2D1520' }}>စုစုပေါင်းကျသင့်ငွေ</Typography>
+                <Typography variant="body1" sx={{ fontWeight: 800, color: '#2D1520' }}>                {t('pos.grandTotal', 'စုစုပေါင်းကျသင့်ငွေ')}</Typography>
                 <Typography variant="body1" sx={{ fontWeight: 900, color: '#2563EB' }}>
                   {formatCurrency(totalCartValue)} MMK
                 </Typography>
@@ -1085,13 +1334,20 @@ export default function POSView({ onCheckout }: POSViewProps) {
                   '&.Mui-disabled': { bgcolor: '#F5E1E5', color: '#C4A3AF' }
                 }}
               >
-                {processing ? 'လုပ်ဆောင်နေပါသည်...' : 'ငွေချေရန်'}
+                {processing ? t('pos.processing', 'လုပ်ဆောင်နေပါသည်...') : t('pos.checkout', 'ငွေချေရန်')}
               </Button>
             </Box>
           </Card>
         </Grid>
 
       </Grid>
+
+              <NoticeDialog
+                open={notice.open}
+                message={notice.message}
+                severity={notice.severity}
+                onClose={() => setNotice((s) => ({ ...s, open: false }))}
+              />
     </Box>
   )
 }

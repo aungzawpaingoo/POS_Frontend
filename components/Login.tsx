@@ -9,15 +9,16 @@ import {
   IconButton, 
   InputAdornment, 
   CircularProgress,
-  Alert,
-  Snackbar,
   Avatar
 } from '@mui/material';
 import { Visibility, VisibilityOff, LockOutlined } from '@mui/icons-material';
 import { useAppState } from "@/lib/store"; // Connects directly to your state store hooks
+import { useT } from "@/lib/i18n";
+  import NoticeDialog from "./NoticeDialog";
 
 export default function LoginView() {
   const { login } = useAppState();
+  const t = useT();
   const [username, setUsername] = useState<string>(''); // Maps directly to your backend email payload
   const [pin, setPin] = useState<string>('');          // Maps directly to your backend password payload
   const [showPin, setShowPin] = useState<boolean>(false);
@@ -55,7 +56,7 @@ export default function LoginView() {
       <Box
         sx={{
           minHeight: '100dvh',
-          backgroundColor: { xs: '#ffffff', sm: '#FDF8F9' },
+          backgroundColor: { xs: '#ffffff', sm: '#ffffff' },
         }}
       />
     );
@@ -70,7 +71,7 @@ export default function LoginView() {
         flexDirection: 'column',
         justifyContent: 'center',
         alignItems: 'center',
-        backgroundColor: { xs: '#ffffff', sm: '#FDF8F9' },
+        backgroundColor: { xs: '#ffffff', sm: '#ffffff' },
         px: { xs: 3, sm: 4 },
         py: 4,
       }}
@@ -122,7 +123,7 @@ export default function LoginView() {
               fontSize: { xs: '1.5rem', sm: '1.75rem' }
             }}
           >
-            ပြန်လည်ကြိုဆိုပါသည်
+            {t('login.welcome', 'ပြန်လည်ကြိုဆိုပါသည်')}
           </Typography>
           <Typography 
             variant="body2" 
@@ -133,7 +134,7 @@ export default function LoginView() {
               fontSize: '0.9rem'
             }}
           >
-            Orbit POS စနစ်အတွင်းဝင်ရောက်ရန် အီးမေးလ်နှင့် လျှို့ဝှက်နံပါတ် ဖြည့်စွက်ပါ
+            {t('login.subtitle', 'Orbit POS စနစ်အတွင်းဝင်ရောက်ရန် အီးမေးလ်နှင့် လျှို့ဝှက်နံပါတ် ဖြည့်စွက်ပါ')}
           </Typography>
         </Box>
 
@@ -152,7 +153,7 @@ export default function LoginView() {
                 fontSize: '0.85rem'
               }}
             >
-              သုံးစွဲသူအမည် (Username)
+              {t('login.username', 'သုံးစွဲသူအမည် (Username)')}
             </Typography>
             <TextField
               variant="filled"
@@ -168,7 +169,7 @@ export default function LoginView() {
               }}
               sx={{
                 '& .MuiFilledInput-root': {
-                  backgroundColor: '#FDF8F9',
+                  backgroundColor: '#ffffff',
                   borderRadius: '8px',
                   border: '1px solid #F5E1E5',
                   '&:before': { display: 'none' },
@@ -198,13 +199,13 @@ export default function LoginView() {
                 fontSize: '0.85rem'
               }}
             >
-              လျှို့ဝှက်နံပါတ် (PIN)
+              {t('login.pin', 'လျှို့ဝှက်နံပါတ် (PIN)')}
             </Typography>
             <TextField
               variant="filled"
               fullWidth
               type={showPin ? 'text' : 'password'}
-              placeholder="ဝင်ရောက်ရန် PIN ကုဒ် ရိုက်ထည့်ပါ"
+              placeholder={t('login.pinPlaceholder', 'ဝင်ရောက်ရန် PIN ကုဒ် ရိုက်ထည့်ပါ')}
               value={pin}
               onChange={(e: ChangeEvent<HTMLInputElement>) => setPin(e.target.value)}
               disabled={loading}
@@ -226,7 +227,7 @@ export default function LoginView() {
               }}
               sx={{
                 '& .MuiFilledInput-root': {
-                  backgroundColor: '#FDF8F9',
+                  backgroundColor: '#ffffff',
                   borderRadius: '8px',
                   border: '1px solid #F5E1E5',
                   '&:before': { display: 'none' },
@@ -263,7 +264,7 @@ export default function LoginView() {
                 boxShadow: 'none',
               },
               '&.Mui-disabled': {
-                backgroundColor: '#FDF8F9',
+                backgroundColor: '#ffffff',
                 color: '#C4A3AF',
                 border: '1px solid #F5E1E5'
               }
@@ -272,34 +273,19 @@ export default function LoginView() {
             {loading ? (
               <CircularProgress size={24} sx={{ color: '#ffffff' }} />
             ) : (
-              'စနစ်ထဲသို့ ဝင်မည်'
+              t('login.submit', 'စနစ်ထဲသို့ ဝင်မည်')
             )}
           </Button>
         </Box>
       </Box>
 
-      {/* Snackbar Alert Notifications */}
-      <Snackbar 
-        open={alertOpen} 
-        autoHideDuration={6000} 
+      {/* Login failures surface as a centred dialog rather than a toast */}
+            <NoticeDialog
+              open={alertOpen}
+              message={alertMessage}
+              severity="error"
         onClose={() => setAlertOpen(false)}
-        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
-      >
-        <Alert 
-          onClose={() => setAlertOpen(false)} 
-          severity="error" 
-          variant="filled"
-          sx={{ 
-            width: '100%',
-            boxShadow: 'none',
-            borderRadius: '8px',
-            fontWeight: 600,
-            bgcolor: '#2563EB'
-          }}
-        >
-          <strong>စနစ်သတိပေးချက်: </strong> {alertMessage}
-        </Alert>
-      </Snackbar>
+            />
     </Box>
   );
 }

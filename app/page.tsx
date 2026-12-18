@@ -40,7 +40,7 @@ function MainLayoutContent() {
           minHeight: "100vh",
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: "#FDF8F9",
+          backgroundColor: "#ffffff",
         }}
       >
         <CircularProgress sx={{ color: "#2563EB" }} />

@@ -36,7 +36,7 @@ const theme = createTheme({
       contrastText: "#FFFFFF",
     },
     background: {
-      default: "#FDF8F9",
+      default: "#ffffff",
       paper: "#FFFFFF",
     },
     text: {

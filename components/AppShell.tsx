@@ -35,7 +35,7 @@
 //   const tabTitles = ["Inventory", "Point of Sale", "Receipts"]
 
 //   return (
-//     <Box sx={{ minHeight: "100dvh", display: "flex", flexDirection: "column", bgcolor: "#FDF8F9" }}>
+//     <Box sx={{ minHeight: "100dvh", display: "flex", flexDirection: "column", bgcolor: "#ffffff" }}>
 //       {/* Top App Bar */}
 //       <AppBar
 //         position="sticky"
@@ -153,23 +153,30 @@ import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined"
 import PointOfSaleIcon from "@mui/icons-material/PointOfSale"
 import PaymentOutlinedIcon from "@mui/icons-material/PaymentOutlined"
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong"
+import PersonOutlineIcon from "@mui/icons-material/PersonOutline"
 import PublicIcon from '@mui/icons-material/Public';
 import { useAppState } from "@/lib/store"
+import { useT } from "@/lib/i18n"
 import InventoryView from "./InventoryView"
 import POSView from "./POSView"
 import PaymentView from "./PaymentView"
 import ReceiptView from "./ReceiptView"
+import ProfileView from "./ProfileView"
 
 // Added Payment to the tab array definition matrix
+const TAB_KEYS = ['nav.inventory', 'nav.pos', 'nav.payment', 'nav.receipt', 'nav.profile'] as const
+
 const tabs = [
   { label: "ပစ္စည်းစာရင်း", icon: Inventory2OutlinedIcon },
   { label: "ရောင်းချမှု", icon: PointOfSaleIcon },
   { label: "‌ငွေပေးချေမှု", icon: PaymentOutlinedIcon },
   { label: "ဘောက်ချာ", icon: ReceiptLongIcon },
+  { label: "ပရိုဖိုင်", icon: PersonOutlineIcon },
 ] as const
 
 export default function AppShell() {
   const { state } = useAppState()
+  const t = useT()
 
  // console.log("Current State:", state);
 
@@ -182,10 +189,10 @@ export default function AppShell() {
   const cartItemCount = state.cart.reduce((sum, item) => sum + item.quantity, 0)
 
   // Map header titles explicitly based on array indices
-  const tabTitles = ["Inventory", "Point of Sale", "Payment Processing", "Receipt History"]
+  const tabTitles = ["Inventory", "Point of Sale", "Payment Processing", "Receipt History", "Profile"]
 
   return (
-    <Box sx={{ minHeight: "100dvh", display: "flex", flexDirection: "column", bgcolor: "#FDF8F9" }}>
+    <Box sx={{ minHeight: "100dvh", display: "flex", flexDirection: "column", bgcolor: "#ffffff" }}>
       {/* Top App Bar */}
       <AppBar
         position="sticky"
@@ -195,7 +202,7 @@ export default function AppShell() {
           borderBottom: "1px solid #F5E1E5",
         }}
       >
-        <Toolbar sx={{ minHeight: "56px !important", px: 2 }}>
+          <Toolbar sx={{ minHeight: "56px !important", px: 2, position: "relative" }}>
           <PublicIcon sx={{ color: "#2563EB", mr: 1, fontSize: 26 }} />
           <Typography variant="h6" sx={{ fontWeight: 800, color: "#2563EB", fontSize: "1.1rem", letterSpacing: "-0.025em" }}>
             Orbit POS
@@ -224,13 +231,14 @@ export default function AppShell() {
         }}
       >
         <Box sx={{ display: activeTab === 0 ? "block" : "none" }}>
-          <InventoryView />
+                  <InventoryView isActive={activeTab === 0} />
         </Box>
 
         <Box sx={{ display: activeTab === 1 ? "block" : "none" }}>
           {/* Directs user smoothly to payment step upon checkout trigger */}
           {/* <POSView onCheckout={() => setActiveTab(2)} /> */}
           <POSView
+                    isActive={activeTab === 1}
             onCheckout={(orderId, total) => {
               setPendingOrderId(orderId)
               setPendingTotal(total)
@@ -263,6 +271,10 @@ export default function AppShell() {
             }}
           />
         </Box>
+
+                <Box sx={{ display: activeTab === 4 ? "block" : "none" }}>
+                  <ProfileView />
+                </Box>
       </Box>
 
       {/* Bottom Navigation Panel Matrix */}
@@ -302,7 +314,7 @@ export default function AppShell() {
           return (
             <BottomNavigationAction
               key={tab.label}
-              label={tab.label}
+                      label={t(TAB_KEYS[idx], tab.label)}
               icon={
                 showBadge ? (
                   <Badge

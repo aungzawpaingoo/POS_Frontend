@@ -101,20 +101,12 @@
 //     return filterCategory === "All" || itemCategory === filterCategory
 //   })
 
-//   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-//     if (e.target.files && e.target.files[0]) {
-//       const file = e.target.files[0]
-//       setSelectedFile(file)
-//       setImagePreview(URL.createObjectURL(file))
-//     }
-//   }
-
-//   const handleRefresh = async () => {
+//   const closeDialog = useCallback(() => setDialogOpen(false), [])
+//   const handleRefresh = () => {
 //     setIsRefreshing(true);
-//     await fetchInventory(localSearch);
-//     setIsRefreshing(false);
+//     fetchInventory(localSearch).finally(() => setIsRefreshing(false));
 //   };
-
+//
 //   function openAddDialog() {
 //     setEditItem(null)
 //     setForm(defaultFormData)
@@ -122,14 +114,14 @@
 //     setImagePreview(null)
 //     setDialogOpen(true)
 //   }
-
-//   function openEditDialog(product: Product, e?: React.MouseEvent) {
-//     if (e) e.stopPropagation()
+//
+//   function openEditDialog(product, e) {
+//     e.stopPropagation()
 //     setEditItem(product)
 //     setForm({
 //       name: product.name,
-//       price: product.price.toString(),
-//       stock: product.stock.toString(),
+//       price: Math.floor(product.price).toString(),
+//       stock: Math.floor(product.stock).toString(),
 //       category: product.category || "",
 //       sku: product.sku || "",
 //     })
@@ -137,65 +129,28 @@
 //     setImagePreview(getFullImageUrl(product.image_url))
 //     setDialogOpen(true)
 //   }
-
-//   function openDeleteDialog(id: string, e: React.MouseEvent) {
+//
+//   function openDeleteDialog(id, e) {
 //     e.stopPropagation()
 //     setDeleteConfirmId(id)
 //   }
 
-//   async function handleSave() {
-//     if (!form.name.trim() || !form.price || !form.stock) {
-//       setSnackbar({ open: true, message: "အချက်အလက်များကို ပြည့်စုံစွာဖြည့်စွက်ပါ", severity: "error" })
-//       return
-//     }
+//   const handleSaved = useCallback(() => {
+//     setDialogOpen(false)
+//     setDetailItem(null)
+//     fetchInventory(localSearch)
+//   }, [fetchInventory, localSearch])
 
-//     setIsSubmitting(true)
-
-//     const formData = new FormData()
-//     formData.append("name", form.name.trim())
-//     formData.append("price", form.price)
-//     formData.append("stock", form.stock)
-//     formData.append("category", form.category.trim() || "General")
-
-//     if (form.sku.trim()) {
-//       formData.append("sku", form.sku.trim())
-//     }
-
-//     if (selectedFile) {
-//       formData.append("image", selectedFile)
-//     }
-
-//     try {
-//       const targetId = editItem ? (editItem._id || editItem.id) : null
-
-//       if (targetId) {
-//         await updateProduct(targetId, formData)
-//         setSnackbar({ open: true, message: "ပြင်ဆင်မှု အောင်မြင်ပါသည်။", severity: "success" })
-//       } else {
-//         await createProduct(formData)
-//         setSnackbar({ open: true, message: "အသစ်ထည့်သွင်းခြင်း အောင်မြင်ပါသည်။", severity: "success" })
-//       }
-
-//       setDialogOpen(false)
-//       setDetailItem(null)
-//       fetchInventory(localSearch)
-//     } catch (error) {
-//       setSnackbar({ open: true, message: "လုပ်ဆောင်ချက် မအောင်မြင်ပါ။", severity: "error" })
-//     } finally {
-//       setIsSubmitting(false)
-//     }
-//   }
-
-//   async function handleDelete(id: string) {
+//   async function handleDelete(id) {
 //     setIsSubmitting(true)
 //     try {
 //       await deleteProduct(id)
 //       setDeleteConfirmId(null)
 //       setDetailItem(null)
-//       setSnackbar({ open: true, message: "ပစ္စည်းပယ်ဖျက်ပြီးပါပြီ", severity: "info" })
+//       setNotice({ open: true, message: "ပစ္စည်းပယ်ဖျက်ပြီးပါပြီ", severity: "info" })
 //       fetchInventory(localSearch)
 //     } catch (error) {
-//       setSnackbar({ open: true, message: "ပယ်ဖျက်ရန် ပျက်ကွက်ခဲ့သည်။", severity: "error" })
+//       setNotice({ open: true, message: "ပယ်ဖျက်ရန် ပျက်ကွက်ခဲ့သည်။", severity: "error" })
 //     } finally {
 //       setIsSubmitting(false)
 //     }
@@ -228,7 +183,7 @@
 //           </Card>
 //         </Box>
 
-//         <Box sx={{ bgcolor: "#FDF8F9", borderRadius: "8px", border: "1px solid #F5E1E5", p: 2, mb: 2.5 }}>
+//         <Box sx={{ bgcolor: "#ffffff", borderRadius: "8px", border: "1px solid #F5E1E5", p: 2, mb: 2.5 }}>
 //           <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
 //             <InventoryIcon sx={{ color: "#2563EB", fontSize: 22 }} />
 //             <Typography variant="body2" sx={{ color: "#7A6069", fontWeight: 700 }}>
@@ -392,7 +347,7 @@
 //                       '&:hover': { transform: 'translateY(-4px)', borderColor: '' }
 //                     }}
 //                   >
-//                     <Box sx={{ position: 'relative', width: '100%', pt: '100%', bgcolor: '#FDF8F9', overflow: 'hidden', flexShrink: 0 }}>
+//                     <Box sx={{ position: 'relative', width: '100%', pt: '100%', bgcolor: '#ffffff', overflow: 'hidden', flexShrink: 0 }}>
 //                       {productImgSrc ? (
 //                         <Box
 //                           component="img"
@@ -473,7 +428,7 @@
 //                 component="img"
 //                 src={getFullImageUrl(detailItem.image_url) || "/placeholder.png"}
 //                 alt={detailItem.name}
-//                 sx={{ width: '100%', height: 250, objectFit: 'cover', borderRadius: '10px', border: '1px solid #F5E1E5', bgcolor: '#FDF8F9' }}
+//                 sx={{ width: '100%', height: 250, objectFit: 'cover', borderRadius: '10px', border: '1px solid #F5E1E5', bgcolor: '#ffffff' }}
 //                 onError={(e) => { (e.target as HTMLElement).style.display = 'none' }}
 //               />
 
@@ -486,7 +441,7 @@
 //                   SKU CODE: {detailItem.sku || "N/A"}
 //                 </Typography>
 
-//                 <Box display="flex" flexDirection="column" gap={1.5} sx={{ bgcolor: '#FDF8F9', p: 2, borderRadius: '10px', border: '1px solid #F5E1E5' }}>
+//                 <Box display="flex" flexDirection="column" gap={1.5} sx={{ bgcolor: '#ffffff', p: 2, borderRadius: '10px', border: '1px solid #F5E1E5' }}>
 //                   <Box display="flex" justifyContent="space-between">
 //                     <Typography variant="subtitle2" sx={{ color: '#7A6069', fontWeight: 600 }}>သတ်မှတ်စျေးနှုန်း</Typography>
 //                     <Typography variant="subtitle1" sx={{ color: '#2D1520', fontWeight: 800 }}>{Number(detailItem.price).toLocaleString()} MMK</Typography>
@@ -590,7 +545,7 @@
 //               <Avatar
 //                 src={imagePreview || undefined}
 //                 variant="square"
-//                 sx={{ width: '100%', height: 200, borderRadius: "8px", bgcolor: "#FDF8F9", border: "1px solid #F5E1E5", color: "#C4A3AF" }}
+//                 sx={{ width: '100%', height: 200, borderRadius: "8px", bgcolor: "#ffffff", border: "1px solid #F5E1E5", color: "#C4A3AF" }}
 //               >
 //                 {!imagePreview && <CloudUploadIcon sx={{ fontSize: 40 }} />}
 //               </Avatar>
@@ -607,7 +562,7 @@
 //                 size="small"
 //                 onClick={() => fileInputRef.current?.click()}
 //                 disabled={isSubmitting}
-//                 sx={{ color: "#2563EB", borderColor: "#F5E1E5", textTransform: "none", fontWeight: 700, "&:hover": { borderColor: "#C4A3AF", bgcolor: "#FDF8F9" } }}
+//                 sx={{ color: "#2563EB", borderColor: "#F5E1E5", textTransform: "none", fontWeight: 700, "&:hover": { borderColor: "#C4A3AF", bgcolor: "#F1F5FF" } }}
 //               >
 //                 ပုံတင်ရန် ရွေးချယ်ပါ
 //               </Button>
@@ -649,8 +604,8 @@
 //         </DialogActions>
 //       </Dialog>
 
-//       <Snackbar open={snackbar.open} autoHideDuration={2500} onClose={() => setSnackbar((s) => ({ ...s, open: false }))} anchorOrigin={{ vertical: "top", horizontal: "center" }}>
-//         <Alert severity={snackbar.severity} onClose={() => setSnackbar((s) => ({ ...s, open: false }))} sx={{ width: "100%", fontWeight: 700, borderRadius: "8px", boxShadow: "none" }} variant="filled">
+//       <Snackbar open={snackbar.open} autoHideDuration={2500} onClose={() => setNotice((s) => ({ ...s, open: false }))} anchorOrigin={{ vertical: "top", horizontal: "center" }}>
+//         <Alert severity={snackbar.severity} onClose={() => setNotice((s) => ({ ...s, open: false }))} sx={{ width: "100%", fontWeight: 700, borderRadius: "8px", boxShadow: "none" }} variant="filled">
 //           {snackbar.message}
 //         </Alert>
 //       </Snackbar>
@@ -681,7 +636,7 @@
 
 "use client"
 
-import { useState, useEffect, useRef, ChangeEvent } from "react"
+import { useState, useEffect, useRef, useMemo, useCallback, ChangeEvent } from "react"
 import { useAppState, Product } from "../lib/store"
 import {
   Box,
@@ -689,6 +644,7 @@ import {
   Card,
   CardContent,
   Chip,
+  Autocomplete,
   TextField,
   InputAdornment,
   Fab,
@@ -697,12 +653,10 @@ import {
   DialogContent,
   DialogActions,
   Button,
-  Snackbar,
-  Alert,
   Divider,
   CircularProgress,
-  Avatar,
-  Grid
+    Grid,
+        Skeleton
 } from "@mui/material"
 import SearchIcon from "@mui/icons-material/Search"
 import AddIcon from "@mui/icons-material/Add"
@@ -710,51 +664,40 @@ import EditIcon from "@mui/icons-material/Edit"
 import DeleteIcon from "@mui/icons-material/Delete"
 import InventoryIcon from "@mui/icons-material/Inventory2Outlined"
 import CategoryIcon from "@mui/icons-material/CategoryOutlined"
-import CloudUploadIcon from "@mui/icons-material/CloudUploadOutlined"
+import RestartAltIcon from "@mui/icons-material/RestartAlt"
+import NoticeDialog, { type NoticeSeverity } from "./NoticeDialog"
+import PaginationBar from "./PaginationBar"
+import ProductFormDialog from "./ProductFormDialog"
+import { useT } from "@/lib/i18n"
 
-interface ProductFormData {
-  name: string
-  price: string
-  stock: string
-  category: string
-  sku: string
-}
-
-
-const defaultFormData: ProductFormData = {
-  name: "",
-  price: "",
-  stock: "",
-  category: "",
-  sku: "",
-}
-
-export default function InventoryView() {
-  const { state, fetchInventory, createProduct, updateProduct, deleteProduct } = useAppState()
-  const { products, metrics, isLoading } = state
+export default function InventoryView({ isActive = true }: { isActive?: boolean }) {
+  const { state, fetchInventory, deleteProduct } = useAppState()
+    const { products, metrics, isInventoryLoading, pagination, categories } = state
+  const t = useT()
 
   const [localSearch, setLocalSearch] = useState("")
+    const [searchInput, setSearchInput] = useState("")
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editItem, setEditItem] = useState<Product | null>(null)
-  const [detailItem, setDetailItem] = useState<Product | null>(null)
-  const [form, setForm] = useState<ProductFormData>(defaultFormData)
+    const [detailItem, setDetailItem] = useState<Product | null>(null)
+    // Bumped on every open so the dialog always mounts with pristine form state.
+    const [formNonce, setFormNonce] = useState(0)
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const [touchStart, setTouchStart] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null)
 
-  const [selectedFile, setSelectedFile] = useState<File | null>(null)
-  const [imagePreview, setImagePreview] = useState<string | null>(null)
-  const fileInputRef = useRef<HTMLInputElement>(null)
-
-  const [snackbar, setSnackbar] = useState<{ open: boolean; message: string; severity: "success" | "error" | "info" }>({
+  const [notice, setNotice] = useState<{ open: boolean; message: string; severity: NoticeSeverity }>({
     open: false,
     message: "",
     severity: "success",
   })
   const [filterCategory, setFilterCategory] = useState<string>("All")
+    const [page, setPage] = useState(1)
+        // Each screen keeps its own page; the bar must show the page this view requested, not the shared store's.
+        const currentPage = page
 
   const getFullImageUrl = (imageUrl: string | null | undefined) => {
     if (!imageUrl) return null
@@ -764,58 +707,90 @@ export default function InventoryView() {
     return `${cleanBackendUrl}${cleanImagePath}`
   }
 
+    // Only the visible tab fetches, otherwise the two screens would overwrite each other's page.
   useEffect(() => {
-    const delayDebounceFn = setTimeout(() => {
-      fetchInventory(localSearch)
-    }, 400)
+      if (!isActive) return
+        fetchInventory({
+          search: localSearch,
+          category: filterCategory === "All" ? "" : filterCategory,
+          page,
+        })
+    }, [isActive, localSearch, filterCategory, page])
 
-    return () => clearTimeout(delayDebounceFn)
-  }, [localSearch])
+        // Search is committed only on button press (or Enter), so typing never fires a request.
+                // An empty field turns the same button into a reset that clears term, category and page.
+        const handleSearchSubmit = () => {
+          const next = searchInput.trim()
 
-  const allCategories = [
-    "All",
-    ...Array.from(new Set(products.map((p) => p.category?.trim()))).filter(Boolean)
-  ]
+                  if (next === "") {
+                    if (localSearch === "" && filterCategory === "All" && page === 1) return
+                    setSearchInput("")
+                    setLocalSearch("")
+                    setFilterCategory("All")
+                    setPage(1)
+                    return
+                  }
 
-  const filteredProducts = products.filter((p) => {
-    const itemCategory = p.category?.trim()
-    return filterCategory === "All" || itemCategory === filterCategory
-  })
-
-  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0]
-      setSelectedFile(file)
-      setImagePreview(URL.createObjectURL(file))
+          const termChanged = next !== localSearch
+          const pageChanged = page !== 1
+      setPage(1)
+          if (termChanged) setLocalSearch(next)
+          // Nothing in the effect's dependencies changed, so force the refresh ourselves.
+          if (!termChanged && !pageChanged) {
+            fetchInventory({
+              search: next,
+              category: filterCategory === "All" ? "" : filterCategory,
+              page: 1,
+            })
+          }
     }
-  }
+
+            const isSearchEmpty = searchInput.trim() === ""
+
+    const handleCategoryChange = (category: string) => {
+      setFilterCategory(category)
+      setPage(1)
+    }
+
+        // Categories come from the server so the dropdown covers the whole catalog, not just this page.
+        const categoryOptions = useMemo(() => {
+          const unique = new Set<string>()
+          ;(categories || []).forEach((cat) => {
+            const value = cat?.trim()
+            if (value) unique.add(value)
+          })
+          return Array.from(unique).sort((a, b) => a.localeCompare(b))
+        }, [categories])
+
+    const filteredProducts = products
+
+    const handlePageChange = (nextPage: number) => {
+      setPage(nextPage)
+      scrollContainerRef.current?.scrollTo({ top: 0, behavior: "smooth" })
+    }
+
+  const changeSearchInput = useCallback((e: ChangeEvent<HTMLInputElement>) => setSearchInput(e.target.value), [])
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
-    await fetchInventory(localSearch);
+      await fetchInventory({
+        search: localSearch,
+        category: filterCategory === "All" ? "" : filterCategory,
+        page: currentPage,
+      });
     setIsRefreshing(false);
   };
 
   function openAddDialog() {
     setEditItem(null)
-    setForm(defaultFormData)
-    setSelectedFile(null)
-    setImagePreview(null)
+    setFormNonce((n) => n + 1)
     setDialogOpen(true)
   }
 
   function openEditDialog(product: Product, e?: React.MouseEvent) {
     if (e) e.stopPropagation()
     setEditItem(product)
-    setForm({
-      name: product.name,
-      price: Math.floor(product.price).toString(), // Ensure integer
-      stock: Math.floor(product.stock).toString(), // Ensure integer
-      category: product.category || "",
-      sku: product.sku || "",
-    })
-    setSelectedFile(null)
-    setImagePreview(getFullImageUrl(product.image_url))
+    setFormNonce((n) => n + 1)
     setDialogOpen(true)
   }
 
@@ -824,48 +799,15 @@ export default function InventoryView() {
     setDeleteConfirmId(id)
   }
 
-  async function handleSave() {
-    if (!form.name.trim() || !form.price || !form.stock) {
-      setSnackbar({ open: true, message: "အချက်အလက်များကို ပြည့်စုံစွာဖြည့်စွက်ပါ", severity: "error" })
-      return
-    }
-
-    setIsSubmitting(true)
-
-    const formData = new FormData()
-    formData.append("name", form.name.trim())
-    formData.append("price", form.price)
-    formData.append("stock", form.stock)
-    formData.append("category", form.category.trim())
-
-    if (form.sku.trim()) {
-      formData.append("sku", form.sku.trim())
-    }
-
-    if (selectedFile) {
-      formData.append("image", selectedFile)
-    }
-
-    try {
-      const targetId = editItem ? (editItem._id || editItem.id) : null
-
-      if (targetId) {
-        await updateProduct(targetId, formData)
-        setSnackbar({ open: true, message: "ပြင်ဆင်မှု အောင်မြင်ပါသည်။", severity: "success" })
-      } else {
-        await createProduct(formData)
-        setSnackbar({ open: true, message: "အသစ်ထည့်သွင်းခြင်း အောင်မြင်ပါသည်။", severity: "success" })
-      }
-
-      setDialogOpen(false)
-      setDetailItem(null)
-      fetchInventory(localSearch)
-    } catch (error) {
-      setSnackbar({ open: true, message: "လုပ်ဆောင်ချက် မအောင်မြင်ပါ။", severity: "error" })
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
+  const handleSaved = useCallback(() => {
+    setDialogOpen(false)
+    setDetailItem(null)
+    fetchInventory({
+      search: localSearch,
+      category: filterCategory === "All" ? "" : filterCategory,
+      page: currentPage,
+    })
+  }, [fetchInventory, localSearch, filterCategory, currentPage])
 
   async function handleDelete(id: string) {
     setIsSubmitting(true)
@@ -873,10 +815,14 @@ export default function InventoryView() {
       await deleteProduct(id)
       setDeleteConfirmId(null)
       setDetailItem(null)
-      setSnackbar({ open: true, message: "ပစ္စည်းပယ်ဖျက်ပြီးပါပြီ", severity: "info" })
-      fetchInventory(localSearch)
+            setNotice({ open: true, message: t('inventory.toastDeleted'), severity: "info" })
+            fetchInventory({
+              search: localSearch,
+              category: filterCategory === "All" ? "" : filterCategory,
+              page: currentPage,
+            })
     } catch (error) {
-      setSnackbar({ open: true, message: "ပယ်ဖျက်ရန် ပျက်ကွက်ခဲ့သည်။", severity: "error" })
+          setNotice({ open: true, message: t('inventory.toastDeleteFailed'), severity: "error" })
     } finally {
       setIsSubmitting(false)
     }
@@ -889,7 +835,7 @@ export default function InventoryView() {
           <Card sx={{ minWidth: 130, flex: 1, bgcolor: "#2563EB", borderRadius: "8px", color: "white", boxShadow: "none", border: "1px solid #F5E1E5" }}>
             <CardContent sx={{ p: "14px !important" }}>
               <Typography variant="caption" sx={{ opacity: 0.85, fontSize: "0.7rem", fontWeight: 700 }}>
-                ပစ္စည်းအမျိုးအစား
+                {t("inventory.categoryCount", "ပစ္စည်းအမျိုးအစား")}
               </Typography>
               <Typography variant="h5" sx={{ fontWeight: 800, mt: 0.5, lineHeight: 1 }}>
                 {metrics?.totalProducts || 0}
@@ -900,7 +846,7 @@ export default function InventoryView() {
           <Card sx={{ minWidth: 130, flex: 1, bgcolor: "#2D1520", borderRadius: "8px", color: "white", boxShadow: "none" }}>
             <CardContent sx={{ p: "14px !important" }}>
               <Typography variant="caption" sx={{ opacity: 0.85, fontSize: "0.7rem", fontWeight: 700 }}>
-                ပစ္စည်းအရေအတွက်
+                {t("inventory.stockCount", "ပစ္စည်းအရေအတွက်")}
               </Typography>
               <Typography variant="h5" sx={{ fontWeight: 800, mt: 0.5, lineHeight: 1 }}>
                 {(metrics?.totalStock || 0).toLocaleString()}
@@ -909,11 +855,11 @@ export default function InventoryView() {
           </Card>
         </Box>
 
-        <Box sx={{ bgcolor: "#FDF8F9", borderRadius: "8px", border: "1px solid #F5E1E5", p: 2, mb: 2.5 }}>
+        <Box sx={{ bgcolor: "#ffffff", borderRadius: "8px", border: "1px solid #F5E1E5", p: 2, mb: 2.5 }}>
           <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
             <InventoryIcon sx={{ color: "#2563EB", fontSize: 22 }} />
             <Typography variant="body2" sx={{ color: "#7A6069", fontWeight: 700 }}>
-              စုစုပေါင်း ပစ္စည်းတန်ဖိုး
+              {t("inventory.totalValue", "စုစုပေါင်း ပစ္စည်းတန်ဖိုး")}
             </Typography>
           </Box>
           <Typography variant="h6" sx={{ fontWeight: 800, color: "#2D1520", mt: 1 }}>
@@ -921,73 +867,115 @@ export default function InventoryView() {
           </Typography>
         </Box>
 
-        <TextField
-          fullWidth
-          size="medium"
-          placeholder="ရှာဖွေရန်..."
-          value={localSearch}
-          onChange={(e) => setLocalSearch(e.target.value)}
-          sx={{
-            mb: 1.5,
-            "& .MuiOutlinedInput-root": {
-              backgroundColor: "#ffffff",
-              borderRadius: "8px",
-              "& fieldset": { borderColor: "#F5E1E5" },
-              "&:hover fieldset": { borderColor: "#C4A3AF" },
-              "&.Mui-focused fieldset": { borderColor: "#2563EB" }
-            }
-          }}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <SearchIcon sx={{ color: "#C4A3AF", fontSize: 20 }} />
-              </InputAdornment>
-            ),
-          }}
-        />
+        <Box sx={{ display: "flex", alignItems: "stretch", gap: 1, mb: 1.5 }}>
+                  <TextField
+                    fullWidth
+                    size="medium"
+                    placeholder={t("inventory.searchPlaceholder", "ရှာဖွေရန်...")}
+                    value={searchInput}
+                            onChange={changeSearchInput}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault()
+                        handleSearchSubmit()
+                      }
+                    }}
+                    sx={{
+                      "& .MuiOutlinedInput-root": {
+                                            height: 52,
+                        backgroundColor: "#ffffff",
+                        borderRadius: "8px",
+                        "& fieldset": { borderColor: "#F5E1E5" },
+                        "&:hover fieldset": { borderColor: "#C4A3AF" },
+                        "&.Mui-focused fieldset": { borderColor: "#2563EB" }
+                      }
+                    }}
+                    InputProps={{
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <SearchIcon sx={{ color: "#C4A3AF", fontSize: 20 }} />
+                        </InputAdornment>
+                      ),
+                    }}
+                  />
+                  <Button
+                                      variant={isSearchEmpty ? "outlined" : "contained"}
+                    disableElevation
+                    onClick={handleSearchSubmit}
+                                      disabled={isInventoryLoading}
+                    aria-label={isSearchEmpty ? t("common.reset", "ပြန်လည်သတ်မှတ်") : t("common.search", "ရှာဖွေရန်")}
+                                        title={isSearchEmpty ? t("common.reset", "ပြန်လည်သတ်မှတ်") : t("common.search", "ရှာဖွေရန်")}
+                                        sx={{
+                      flexShrink: 0,
+                                          width: 52,
+                                          minWidth: 52,
+                                          height: 52,
+                                          px: 0,
+                                          py: 0,
+                                          bgcolor: isSearchEmpty ? "#ffffff" : "#2563EB",
+                                          color: isSearchEmpty ? "#7A6069" : "#ffffff",
+                                          borderColor: "#F5E1E5",
+                                          borderRadius: "8px",
+                      boxShadow: "none",
+                                          "&:hover": {
+                                            bgcolor: isSearchEmpty ? "#F1F5FF" : "#1D4ED8",
+                                            borderColor: isSearchEmpty ? "#2563EB" : "#1D4ED8",
+                                            color: isSearchEmpty ? "#2563EB" : "#ffffff",
+                                            boxShadow: "none"
+                                          },
+                                          "&.Mui-disabled": {
+                                            bgcolor: isSearchEmpty ? "#ffffff" : "#2563EB",
+                                            color: isSearchEmpty ? "#A88F98" : "#ffffff",
+                                            borderColor: "#F5E1E5",
+                                            opacity: 0.65
+                                          }
+                    }}
+                  >
+                                        {isInventoryLoading
+                                          ? <CircularProgress size={18} sx={{ color: isSearchEmpty ? "#A88F98" : "#ffffff" }} />
+                                          : (isSearchEmpty
+                                              ? <RestartAltIcon sx={{ fontSize: 22 }} />
+                                              : <SearchIcon sx={{ fontSize: 22 }} />)}
+                  </Button>
+                </Box>
 
-        {/* <Box sx={{ display: "flex", gap: 0.75, mb: 1, overflowX: "auto", pb: 0.5 }}> */}
-
-        <Box
-          sx={{
-            display: "flex",
-            gap: 0.75,
-            mb: 1,
-            overflowX: "auto",
-            pb: 1, // Slight padding adjustment prevents clipping active states
-            WebkitOverflowScrolling: "touch",
-            "&::-webkit-scrollbar": { display: "none" }, // Clean look: removes visual horizontal bar clump
-            msOverflowStyle: "none",
-            scrollbarWidth: "none"
-          }}
-        >
-
-          {allCategories.map((cat, idx) => (
-            <Chip
-              key={`filter-cat-${cat}-${idx}`}
-              label={cat}
-              size="small"
-              onClick={() => setFilterCategory(cat)}
-              variant={filterCategory === cat ? "filled" : "outlined"}
+                <Autocomplete
+                  size="medium"
+                  options={categoryOptions}
+                  value={filterCategory === "All" ? null : filterCategory}
+                  onChange={(_, value) => handleCategoryChange(value || "All")}
+                  noOptionsText={t("common.noCategory", "အမျိုးအစား မတွေ့ပါ")}
+                  sx={{ mb: 1.5 }}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                                        placeholder={filterCategory === "All" ? t("common.allCategories", "အမျိုးအစား အားလုံး") : filterCategory}
               sx={{
-                fontSize: "2 rem",
-                height: 40,
+                        "& .MuiOutlinedInput-root": {
+                          backgroundColor: "#ffffff",
+                          borderRadius: "8px",
+                          "& fieldset": { borderColor: "#F5E1E5" },
+                          "&:hover fieldset": { borderColor: "#C4A3AF" },
+                          "&.Mui-focused fieldset": { borderColor: "#2563EB" }
+                        }
+                      }}
+                    />
+                  )}
+                  slotProps={{
+                    paper: {
+                      sx: {
                 borderRadius: "6px",
-                boxShadow: "none",
                 border: "1px solid #F5E1E5",
-                fontWeight: 700,
-                ...(filterCategory === cat ? {
-                  bgcolor: "#2563EB",
-                  color: "#ffffff",
-                  "&:hover": { bgcolor: "#1D4ED8" }
-                } : {
-                  bgcolor: "#ffffff",
-                  color: "#7A6069",
-                })
-              }}
-            />
-          ))}
-        </Box>
+                        boxShadow: "0 10px 30px rgba(45,21,32,0.10)",
+                        "& .MuiAutocomplete-option": {
+                          fontSize: "0.85rem",
+                          fontWeight: 600,
+                          color: "#2D1520"
+                        }
+                      }
+                    }
+                  }}
+                />
       </Box>
 
       {/* <Box sx={{ flexGrow: 1, overflowY: "auto", px: 0.5, pt: 2, pb: 12, position: "relative" }}> */}
@@ -1035,21 +1023,47 @@ export default function InventoryView() {
           </Box>
         )}
 
-        {isLoading && !isRefreshing && (
-          <Box sx={{ display: "flex", justifyContent: "center", py: 4 }}>
-            <CircularProgress size={28} sx={{ color: "#2563EB" }} />
-          </Box>
+        {!products.length && isInventoryLoading && !isRefreshing && (
+                  <Grid container spacing={1} alignItems="stretch">
+                    {Array.from({ length: 8 }).map((_, i) => (
+                      <Grid item xs={6} sm={4} md={3} key={`inv-skeleton-${i}`} sx={{ display: "flex" }}>
+                        <Card
+                          sx={{
+                            width: "100%",
+                            boxShadow: "none",
+                            border: "1px solid #F5E1E5",
+                            borderRadius: "12px",
+                            overflow: "hidden",
+                            display: "flex",
+                            flexDirection: "column",
+                          }}
+                        >
+                          <Skeleton variant="rectangular" sx={{ width: "100%", pt: "100%", bgcolor: "#F1F5FF" }} />
+                          <CardContent sx={{ p: "14px !important" }}>
+                            <Skeleton width="80%" height={16} />
+                            <Skeleton width="55%" height={20} sx={{ mt: 1 }} />
+                            <Skeleton width="70%" height={12} sx={{ mt: 0.5 }} />
+                          </CardContent>
+                        </Card>
+                      </Grid>
+                    ))}
+                  </Grid>
         )}
 
-        {!isLoading && filteredProducts.length === 0 && (
+                {!isInventoryLoading && filteredProducts.length === 0 && (
           <Box sx={{ textAlign: "center", py: 6, bgcolor: '#ffffff', borderRadius: '8px', border: '1px dashed #F5E1E5' }}>
             <CategoryIcon sx={{ fontSize: 48, color: "#C4A3AF", mb: 1 }} />
-            <Typography sx={{ color: "#C4A3AF", fontWeight: 600 }}>ပစ္စည်းများ ရှာမတွေ့ပါ။</Typography>
+                        <Typography sx={{ color: "#C4A3AF", fontWeight: 600 }}>{t("inventory.empty", "ပစ္စည်းများ ရှာမတွေ့ပါ။")}</Typography>
           </Box>
         )}
 
-        {!isLoading && filteredProducts.length > 0 && (
-          <Grid container spacing={1} alignItems="stretch">
+        {filteredProducts.length > 0 && (
+                  <Grid
+                    container
+                    spacing={1}
+                    alignItems="stretch"
+                    sx={{ opacity: isInventoryLoading ? 0.55 : 1, transition: 'opacity 0.15s ease' }}
+                  >
             {filteredProducts.map((product, pIdx) => {
               const uniqueId = product._id || product.id || `gallery-fallback-${pIdx}`
               const productImgSrc = getFullImageUrl(product.image_url)
@@ -1073,7 +1087,7 @@ export default function InventoryView() {
                       '&:hover': { transform: 'translateY(-4px)', borderColor: '' }
                     }}
                   >
-                    <Box sx={{ position: 'relative', width: '100%', pt: '100%', bgcolor: '#FDF8F9', overflow: 'hidden', flexShrink: 0 }}>
+                    <Box sx={{ position: 'relative', width: '100%', pt: '100%', bgcolor: '#ffffff', overflow: 'hidden', flexShrink: 0 }}>
                       {productImgSrc ? (
                         <Box
                           component="img"
@@ -1149,6 +1163,18 @@ export default function InventoryView() {
             })}
           </Grid>
         )}
+
+                  {filteredProducts.length > 0 && (
+                    <PaginationBar
+                      page={currentPage}
+                      totalPages={pagination.totalPages}
+                      totalItems={pagination.totalItems}
+                      limit={pagination.limit}
+                      hasNextPage={pagination.hasNextPage}
+                      loading={isInventoryLoading}
+                      onPageChange={handlePageChange}
+                    />
+                  )}
       </Box>
 
       <Dialog
@@ -1158,7 +1184,7 @@ export default function InventoryView() {
         PaperProps={{ sx: { boxShadow: "none", border: "1px solid #F5E1E5", borderRadius: "16px", maxWidth: '440px', overflow: 'hidden' } }}
       >
         <DialogTitle sx={{ fontWeight: 900, color: "#2D1520", fontSize: "1.15rem", p: 2.5, pb: 1.5, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          ပစ္စည်းအသေးစိတ် အချက်အလက်
+          {t('inventory.detailTitle')}
           <Chip label={detailItem?.category} size="small" sx={{ bgcolor: '#2D1520', color: '#ffffff', fontWeight: 700, borderRadius: '6px' }} />
         </DialogTitle>
         <Divider sx={{ borderColor: '#F5E1E5' }} />
@@ -1170,7 +1196,7 @@ export default function InventoryView() {
                 component="img"
                 src={getFullImageUrl(detailItem.image_url) || "/placeholder.png"}
                 alt={detailItem.name}
-                sx={{ width: '100%', height: 250, objectFit: 'cover', borderRadius: '10px', border: '1px solid #F5E1E5', bgcolor: '#FDF8F9' }}
+                sx={{ width: '100%', height: 250, objectFit: 'cover', borderRadius: '10px', border: '1px solid #F5E1E5', bgcolor: '#ffffff' }}
                 onError={(e) => { (e.target as HTMLElement).style.display = 'none' }}
               />
 
@@ -1183,14 +1209,14 @@ export default function InventoryView() {
                   SKU CODE: {detailItem.sku || "N/A"}
                 </Typography>
 
-                <Box display="flex" flexDirection="column" gap={1.5} sx={{ bgcolor: '#FDF8F9', p: 2, borderRadius: '10px', border: '1px solid #F5E1E5' }}>
+                <Box display="flex" flexDirection="column" gap={1.5} sx={{ bgcolor: '#ffffff', p: 2, borderRadius: '10px', border: '1px solid #F5E1E5' }}>
                   <Box display="flex" justifyContent="space-between">
-                    <Typography variant="subtitle2" sx={{ color: '#7A6069', fontWeight: 600 }}>သတ်မှတ်စျေးနှုန်း</Typography>
+                    <Typography variant="subtitle2"                     sx={{ color: '#7A6069', fontWeight: 600 }}>{t('inventory.price')}</Typography>
                     <Typography variant="subtitle1" sx={{ color: '#2D1520', fontWeight: 800 }}>{Number(detailItem.price).toLocaleString()} MMK</Typography>
                   </Box>
                   <Divider sx={{ borderColor: '#F5E1E5' }} />
                   <Box display="flex" justifyContent="space-between" alignItems="center">
-                    <Typography variant="subtitle2" sx={{ color: '#7A6069', fontWeight: 600 }}>လက်ကျန်အရေအတွက်</Typography>
+                    <Typography variant="subtitle2"                     sx={{ color: '#7A6069', fontWeight: 600 }}>{t('inventory.stock')}</Typography>
                     <Typography variant="body2" sx={{ color: detailItem.stock < 5 ? '#2563EB' : '#2D1520', fontWeight: 800 }}>
                       {Math.floor(detailItem.stock)}
                     </Typography>
@@ -1217,7 +1243,7 @@ export default function InventoryView() {
                     "&:hover": { borderColor: "#2563EB", backgroundColor: "#EBF2FF" }
                   }}
                 >
-                  ပြင်ဆင်ရန်
+                  {t('inventory.edit')}
                 </Button>
                 <Button
                   fullWidth
@@ -1237,7 +1263,7 @@ export default function InventoryView() {
                     "&:hover": { borderColor: "#D32F2F", backgroundColor: "#FFEBEE" }
                   }}
                 >
-                  ပယ်ဖျက်ရန်
+                                    {t('inventory.delete')}
                 </Button>
               </Box>
             </Box>
@@ -1251,7 +1277,7 @@ export default function InventoryView() {
             onClick={() => setDetailItem(null)}
             sx={{ height: 40, borderRadius: '8px', bgcolor: '#2D1520', color: '#ffffff', fontWeight: 700, boxShadow: "none", '&:hover': { bgcolor: '#1A0B13', boxShadow: "none" } }}
           >
-            ပိတ်မည်
+            {t('common.close')}
           </Button>
         </DialogActions>
       </Dialog>
@@ -1276,140 +1302,37 @@ export default function InventoryView() {
 
 
 
-      <Dialog open={dialogOpen} onClose={() => !isSubmitting && setDialogOpen(false)} fullWidth PaperProps={{ sx: { boxShadow: "none", border: "1px solid #F5E1E5", borderRadius: "12px" } }}>
-        <DialogTitle sx={{ fontWeight: 800, color: "#2D1520", fontSize: "1.1rem", pb: 1 }}>
-          {editItem ? "အချက်အလက်ပြင်ဆင်ရန်" : "ပစ္စည်းအသစ်ထည့်ရန်"}
-        </DialogTitle>
-        <Divider />
-        <DialogContent sx={{ pt: 2.5 }}>
-          <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-            <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 1.5, mb: 1 }}>
-              <Avatar
-                src={imagePreview || undefined}
-                variant="square"
-                sx={{ width: '100%', height: 200, borderRadius: "8px", bgcolor: "#FDF8F9", border: "1px solid #F5E1E5", color: "#C4A3AF" }}
-              >
-                {!imagePreview && <CloudUploadIcon sx={{ fontSize: 40 }} />}
-              </Avatar>
-              {/* <input
-                type="file"
-                accept="image/*"
-                ref={fileInputRef}
-                style={{ display: "none" }}
-                onChange={handleFileChange}
-                disabled={isSubmitting}
-              /> */}
-              <input
-                type="file"
-                accept="image/*"
-                ref={fileInputRef}
-                style={{ display: "none" }}
-                onChange={handleFileChange}
-                disabled={isSubmitting}
-              />
-              <input
-                type="file"
-                accept="image/*"
-                capture="environment"
-                id="camera-only-input"
-                style={{ display: "none" }}
-                onChange={handleFileChange}
-                disabled={isSubmitting}
-              />
-              {/* <Button
-                variant="outlined"
-                size="small"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isSubmitting}
-                sx={{ color: "#2563EB", borderColor: "#F5E1E5", textTransform: "none", fontWeight: 700, "&:hover": { borderColor: "#C4A3AF", bgcolor: "#FDF8F9" } }}
-              >
-                ပုံတင်ရန် ရွေးချယ်ပါ
-              </Button> */}
-               <Box sx={{ display: "flex", gap: 1.5, width: "100%", mt: 1 }}>
-                <Button
-                  fullWidth
-                  variant="outlined"
-                  size="medium"
-                  disabled={isSubmitting}
-                  onClick={() => document.getElementById("camera-only-input")?.click()}
-                  sx={{
-                    color: "#2D1520",
-                    borderColor: "#F5E1E5",
-                    textTransform: "none",
-                    fontWeight: 700,
-                    borderRadius: "8px",
-                    height: 40,
-                    fontSize: '0.5 rem',
-                    "&:hover": { borderColor: "#2563EB", bgcolor: "#FDF8F9" }
-                  }}
-                >
-                  Camera
-                </Button>
-                <Button
-                  fullWidth
-                  variant="outlined"
-                  size="medium"
-                  disabled={isSubmitting}
-                  onClick={() => fileInputRef.current?.click()}
-                  sx={{
-                    color: "#2563EB",
-                    borderColor: "#F5E1E5",
-                    textTransform: "none",
-                    fontWeight: 700,
-                    borderRadius: "8px",
-                    height: 40,
-                    "&:hover": { borderColor: "#2563EB", bgcolor: "#EBF2FF" }
-                  }}
-                >
-                  Gallery
-                </Button>
-              </Box>
-            </Box>
-
-            <TextField label="ပစ္စည်းအမည်" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} fullWidth required size="medium" disabled={isSubmitting} />
-            <Box sx={{ display: "flex", gap: 1.5 }}>
-              <TextField label="တန်ဖိုး (MMK)" type="number" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} fullWidth required size="medium" disabled={isSubmitting} />
-              <TextField label="အရေအတွက်" type="number" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} fullWidth required size="medium" disabled={isSubmitting} />
-            </Box>
-            <TextField label="အုပ်စု အမျိုးအစား (Category)" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} fullWidth size="medium" disabled={isSubmitting} />
-
-           
-
-            <TextField label="SKU ကုဒ်နံပါတ်" value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} fullWidth size="medium" disabled={isSubmitting} placeholder="ချန်လှပ်ထားပါက စနစ်မှ အလိုအလျောက်ထုတ်ပေးပါမည်" />
-          </Box>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
-          <Button onClick={() => setDialogOpen(false)} disabled={isSubmitting} sx={{ color: "#7A6069", fontWeight: 700 }}>
-            ပယ်ဖျက်ရန်
-          </Button>
-          <Button variant="contained" onClick={handleSave} disabled={isSubmitting} sx={{ bgcolor: "#2563EB", color: "#ffffff", boxShadow: "none", fontWeight: 700, "&:hover": { bgcolor: "#1D4ED8" } }}>
-            {isSubmitting ? <CircularProgress size={24} sx={{ color: "white" }} /> : (editItem ? "ပြင်ဆင်မည်" : "ထည့်ရန်")}
-          </Button>
-        </DialogActions>
-      </Dialog>
+      <ProductFormDialog
+        key={`${editItem ? (editItem._id || editItem.id) : 'new'}-${formNonce}`}
+        open={dialogOpen}
+        editItem={editItem}
+        onClose={() => setDialogOpen(false)}
+        onSaved={handleSaved}
+      />
 
       <Dialog open={!!deleteConfirmId} onClose={() => !isSubmitting && setDeleteConfirmId(null)}>
-        <DialogTitle sx={{ fontWeight: 800, color: "#2D1520" }}>ပစ္စည်းပယ်ဖျက်ရန်</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 800, color: "#2D1520" }}>{t('inventory.deleteTitle')}</DialogTitle>
         <DialogContent>
           <Typography variant="body2" sx={{ color: "#7A6069", fontWeight: 600 }}>
-            ဤပစ္စည်းကို စနစ်အတွင်းမှ အပြီးတိုင် ပယ်ဖျက်လိုပါသလား။
+                    {t('inventory.deleteBody')}
           </Typography>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
           <Button onClick={() => setDeleteConfirmId(null)} disabled={isSubmitting} sx={{ color: "#7A6069", fontWeight: 700 }}>
-            မလုပ်တော့ပါ
+                    {t('inventory.dontDoIt')}
           </Button>
           <Button variant="contained" onClick={() => deleteConfirmId && handleDelete(deleteConfirmId)} disabled={isSubmitting} sx={{ bgcolor: "#2563EB", color: "#ffffff", boxShadow: "none", fontWeight: 700, "&:hover": { bgcolor: "#1D4ED8" } }}>
-            {isSubmitting ? <CircularProgress size={24} sx={{ color: "white" }} /> : "ပယ်ဖျက်မည်"}
+                    {isSubmitting ? <CircularProgress size={24} sx={{ color: "white" }} /> : t('inventory.confirmDelete')}
           </Button>
         </DialogActions>
       </Dialog>
 
-      <Snackbar open={snackbar.open} autoHideDuration={2500} onClose={() => setSnackbar((s) => ({ ...s, open: false }))} anchorOrigin={{ vertical: "top", horizontal: "center" }}>
-        <Alert severity={snackbar.severity} onClose={() => setSnackbar((s) => ({ ...s, open: false }))} sx={{ width: "100%", fontWeight: 700, borderRadius: "8px", boxShadow: "none" }} variant="filled">
-          {snackbar.message}
-        </Alert>
-      </Snackbar>
+      <NoticeDialog
+              open={notice.open}
+              message={notice.message}
+              severity={notice.severity}
+              onClose={() => setNotice((s) => ({ ...s, open: false }))}
+            />
     </Box>
   )
 }

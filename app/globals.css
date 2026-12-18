@@ -4,7 +4,7 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --background: oklch(0.99 0.005 350);
+  --background: #ffffff;
   --foreground: oklch(0.2 0.03 350);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.2 0.03 350);

@@ -1,13 +1,12 @@
 "use client"
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { useAppState } from '../lib/store'
+import { useT } from '../lib/i18n'
 import {
   Box,
   Typography,
   Button,
-  Card,
-  CardContent,
   Divider,
   Grid,
   TextField,
@@ -22,7 +21,6 @@ import {
   ExpandMore as ExpandMoreIcon,
   Print as PrintIcon,
   CalendarMonth as CalendarIcon,
-  Refresh as RefreshIcon,
   FolderOff as EmptyIcon
 } from '@mui/icons-material'
 
@@ -55,8 +53,9 @@ interface ReceiptViewProps {
 // export default function PaymentView({ onPaymentComplete }: PaymentViewProps) {
 export default function ReceiptView({ onPaymentComplete, onCollectBalance }: ReceiptViewProps) {
   const { state, fetchReceiptsByDate, printReceiptDirectly } = useAppState()
+  const t = useT()
   const receipts = (state.receipts || []) as Receipt[]
-  const isLoading = state.isLoading
+  const isReceiptsLoading = state.isReceiptsLoading
 
   const [selectedDate, setSelectedDate] = useState<string>(() => {
     const today = new Date()
@@ -69,12 +68,69 @@ export default function ReceiptView({ onPaymentComplete, onCollectBalance }: Rec
   const [printingId, setPrintingId] = useState<string | null>(null)
   const [uiFeedback, setUiFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
 
+    const [renderedDate, setRenderedDate] = useState(selectedDate)
+
+  // Pull-to-refresh: track the touch travel distance while the list sits at the top.
+  const [pullDistance, setPullDistance] = useState(0)
+  const touchStartYRef = useRef(0)
+  const pullingRef = useRef(false)
+  const PULL_THRESHOLD = 60
+
   useEffect(() => {
     fetchReceiptsByDate(selectedDate)
   }, [selectedDate])
 
+    useEffect(() => {
+      if (!isReceiptsLoading) setRenderedDate(selectedDate)
+    }, [isReceiptsLoading, selectedDate])
+
+    const hasStaleDate = renderedDate !== selectedDate
+    const visibleReceipts = hasStaleDate ? [] : receipts
+    const hasVisibleReceipts = visibleReceipts.length > 0
+    const showSkeleton = hasVisibleReceipts === false && (isReceiptsLoading || hasStaleDate)
+
   const handleRefreshData = () => {
     fetchReceiptsByDate(selectedDate)
+  }
+
+  const getScrollParent = (node: HTMLElement | null): HTMLElement | null => {
+      let el = node?.parentElement ?? null
+      while (el) {
+        const overflowY = window.getComputedStyle(el).overflowY
+        if (overflowY === 'auto' || overflowY === 'scroll') return el
+        el = el.parentElement
+      }
+      return null
+    }
+
+    const handleTouchStart = (e: React.TouchEvent) => {
+      const scroller = getScrollParent(e.currentTarget as HTMLElement)
+      if (scroller && scroller.scrollTop > 0) {
+      pullingRef.current = false
+      return
+    }
+    pullingRef.current = true
+    touchStartYRef.current = e.touches[0].clientY
+  }
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (!pullingRef.current) return
+    const distance = e.touches[0].clientY - touchStartYRef.current
+    if (distance <= 0) {
+      setPullDistance(0)
+      return
+    }
+    // Rubber-band the indicator so it never grows past a comfortable height.
+    setPullDistance(Math.min(distance * 0.5, 80))
+  }
+
+  const handleTouchEnd = () => {
+    if (!pullingRef.current) return
+    pullingRef.current = false
+    if (pullDistance >= PULL_THRESHOLD) {
+      handleRefreshData()
+    }
+    setPullDistance(0)
   }
 
   const handleDateInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -96,7 +152,7 @@ export default function ReceiptView({ onPaymentComplete, onCollectBalance }: Rec
     }
   }
 
-  const totalSalesForToday = receipts.reduce((sum, item) => sum + (item.paid || 0), 0)
+  const totalSalesForToday = visibleReceipts.reduce((sum, item) => sum + (item.paid || 0), 0)
 
   const handlePrintReceiptJob = async (receiptId: string) => {
     setPrintingId(receiptId)
@@ -105,15 +161,21 @@ export default function ReceiptView({ onPaymentComplete, onCollectBalance }: Rec
     const result = await printReceiptDirectly(receiptId)
 
     if (result && result.status === 'success') {
-      setUiFeedback({ type: 'success', text: 'အောင်မြင်ပါသည် - ဘောက်ချာ ပရင်တာသို့ ပေးပို့ပြီးပါပြီ။' })
+      setUiFeedback({ type: 'success', text: t('receipt.printSuccess') })
     } else {
-      setUiFeedback({ type: 'error', text: result?.message || 'ပရင့်ထုတ်ရန် အဆင်မပြေပါ - Printer buffer allocation error.' })
+      setUiFeedback({ type: 'error', text: result?.message || t('receipt.printError') })
     }
     setPrintingId(null)
   }
 
   return (
-    <Box sx={{ width: { xs: '100%', md: '95%' }, mx: 'auto', pb: 6 }}>
+    <Box
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+      onTouchCancel={handleTouchEnd}
+      sx={{ width: { xs: '100%', md: '95%' }, mx: 'auto', pb: 6 }}
+    >
       {uiFeedback && (
         <Alert
           severity={uiFeedback.type}
@@ -124,96 +186,92 @@ export default function ReceiptView({ onPaymentComplete, onCollectBalance }: Rec
         </Alert>
       )}
 
-      {/* Header Panel Layout with Date Filter adjusted to span 95% cleanly */}
-      <Box display="flex" flexDirection={{ xs: 'column', md: 'row' }} justifyContent="space-between" alignItems={{ xs: 'flex-start', md: 'center' }} gap={3} mb={4}>
-        <Box>
-          <Typography variant="h6" sx={{ fontWeight: 900, color: '#2D1520', mb: 2 }}>
-            ဘောက်ချာမှတ်တမ်း စီမံခန့်ခွဲမှု
+      {/* Pull-to-refresh indicator */}
+            <Box
+              sx={{
+                height: isReceiptsLoading ? 34 : pullDistance,
+                transition: pullDistance === 0 ? 'height 0.2s ease' : 'none',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 1,
+                overflow: 'hidden',
+              }}
+            >
+              {isReceiptsLoading && (
+                <>
+                  <CircularProgress size={16} sx={{ color: '#2563EB' }} />
+                  <Typography variant="caption" sx={{ color: '#7A6069', fontWeight: 700 }}>
+                    {t('receipt.loading')}
+                  </Typography>
+                </>
+              )}
+              {!isReceiptsLoading && pullDistance > 0 && (
+                <Typography variant="caption" sx={{ color: '#C4A3AF', fontWeight: 700 }}>
+                                      {pullDistance >= PULL_THRESHOLD ? t('receipt.release') : t('receipt.pull')}
           </Typography>
-          <Typography variant="subtitle1" sx={{ color: '#7A6069', fontWeight: 500 }}>
-            ရောင်းချပြီးခဲ့သော စာရင်းမှတ်တမ်းများအား နေ့ရက်အလိုက် ပြန်လည်စစ်ဆေးခြင်း
-          </Typography>
-        </Box>
+              )}
+            </Box>
 
-        {/* Date Filter Action Segment - Spans across smoothly */}
-        <Box display="flex" alignItems="center" gap={1.5} sx={{ width: { xs: '100%', md: 'auto' }, flexGrow: { xs: 0, md: 0.5 }, justifyContent: 'flex-end' }}>
-          <TextField
-            type="date"
-            value={selectedDate}
-            onChange={handleDateInputChange}
-            size="medium"
-            InputProps={{
-              startAdornment: <CalendarIcon sx={{ color: '#2563EB', mr: 1, fontSize: '20px' }} />,
-            }}
-            sx={{
-              bgcolor: '#ffffff',
-              width: { xs: '100%', sm: '320px' },
-              '& .MuiOutlinedInput-root': {
-                borderRadius: '8px',
-                borderColor: '#F5E1E5',
-                '& fieldset': { borderColor: '#F5E1E5' },
-                '&:hover fieldset': { borderColor: '#2563EB' },
-                '&.Mui-focused fieldset': { borderColor: '#2563EB', borderWidth: '1px' }
-              }
-            }}
-          />
-          <Button
-            variant="outlined"
-            onClick={handleRefreshData}
-            disabled={isLoading}
-            sx={{
-              minWidth: '50px',
-              width: '50px',
-              height: '50px',
-              p: 0,
+            {/* Date Filter Segment */}
+            <Box display="flex" alignItems="center" gap={1.5} mb={3} sx={{ width: '100%' }}>
+              <TextField
+                type="date"
+                value={selectedDate}
+                onChange={handleDateInputChange}
+                size="medium"
+                fullWidth
+                InputProps={{
+                  startAdornment: <CalendarIcon sx={{ color: '#2563EB', mr: 1, fontSize: '20px' }} />,
+                }}
+                sx={{
+                  bgcolor: '#ffffff',
+                  maxWidth: { xs: '100%', sm: '360px' },
+                  '& .MuiOutlinedInput-root': {
               borderRadius: '8px',
-              borderColor: '#F5E1E5',
-              color: '#2D1520',
-              '&:hover': { borderColor: '#2563EB', bgcolor: '#FDF8F9' }
-            }}
-          >
-            <RefreshIcon sx={{ fontSize: '20px' }} />
-          </Button>
-        </Box>
+                    '& fieldset': { borderColor: '#F5E1E5' },
+                    '&:hover fieldset': { borderColor: '#2563EB' },
+                    '&.Mui-focused fieldset': { borderColor: '#2563EB', borderWidth: '1px' }
+                  }
+                }}
+              />
       </Box>
 
-      {/* Dynamic Metric Display Wrapper: Today Sales Block (ယနေ့ရောင်းရငွေ) */}
-      <Card sx={{ border: '1px solid #2563EB', borderRadius: '12px', boxShadow: 'none', bgcolor: '#FDF8F9', mb: 4 }}>
-        <CardContent sx={{ p: '24px !important', display: 'block', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Typography variant="body1" sx={{ fontWeight: 800, color: '#7A6069' }}>
-            ယနေ့ရောင်းရငွေစုစုပေါင်း
-          </Typography>
-          <Typography variant="h6" sx={{ fontWeight: 900, color: '#2563EB', mt: 2 }}>
-            {totalSalesForToday.toLocaleString()} MMK
-          </Typography>
-        </CardContent>
-      </Card>
+      {/* Today's total — no card chrome, the number carries the hierarchy */}
+            <Box sx={{ borderTop: '1px solid #F5E1E5', borderBottom: '1px solid #F5E1E5', py: 2.5, mb: 3.5 }}>
+              <Typography sx={{ color: '#000000', fontWeight: 800, fontSize: '0.82rem', mb: 0.5 }}>
+                {t('receipt.todayTotal')}
+              </Typography>
+              <Typography sx={{ fontWeight: 700, color: '#2563EB', fontSize: '1.65rem', letterSpacing: '-0.02em', lineHeight: 1.2 }}>
+                {totalSalesForToday.toLocaleString()} <Box component="span" sx={{ fontSize: '0.85rem', fontWeight: 600, color: '#93C5FD' }}>MMK</Box>
+              </Typography>
+            </Box>
 
-      <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#2D1520', mb: 2 }}>
-        ဘောက်ချာစာရင်း ({receipts.length} စောင်)
+            <Typography sx={{ fontWeight: 800, color: '#000000', fontSize: '0.82rem', mb: 1 }}>
+              {t('receipt.list')} ({visibleReceipts.length}{t('receipt.countSuffix')})
       </Typography>
 
-      {isLoading && (
+            {showSkeleton && (
         <Box display="flex" flexDirection="column" alignItems="center" justifyContent="center" py={10} gap={2}>
           <CircularProgress size={36} sx={{ color: '#2563EB' }} />
           <Typography variant="body2" sx={{ color: '#7A6069', fontWeight: 600 }}>
-            ဒေတာများကို ရယူနေပါသည်...
+            {t('receipt.loading')}
           </Typography>
         </Box>
       )}
 
-      {!isLoading && receipts.length === 0 && (
+            {!showSkeleton && visibleReceipts.length === 0 && (
         <Box display="flex" flexDirection="column" alignItems="center" justifyContent="center" py={8} sx={{ border: '1px dashed #F5E1E5', borderRadius: '12px', bgcolor: '#ffffff' }}>
           <EmptyIcon sx={{ color: '#C4A3AF', fontSize: 48, mb: 1.5 }} />
           <Typography variant="body2" sx={{ color: '#7A6069', fontWeight: 700, textAlign: 'center', lineHeight: 1.6 }}>
-            ရွေးချယ်ထားသော ရက်စွဲအတွက်<br />ဘောက်ချာမှတ်တမ်း မရှိပါ။
+            {t('receipt.empty')}
           </Typography>
         </Box>
       )}
 
-      {!isLoading && receipts.length > 0 && (
-        <Box display="flex" flexDirection="column" gap={1.5}>
-          {receipts.map((item) => (
+            {hasVisibleReceipts && (
+              <Box display="flex" flexDirection="column" gap={1.5} sx={{ opacity: isReceiptsLoading ? 0.55 : 1, transition: 'opacity 0.15s ease' }}>
+                {visibleReceipts.map((item) => (
             <Accordion
               key={item.id}
               disableGutters
@@ -228,7 +286,7 @@ export default function ReceiptView({ onPaymentComplete, onCollectBalance }: Rec
             >
               <AccordionSummary
                 expandIcon={<ExpandMoreIcon sx={{ color: '#2D1520' }} />}
-                sx={{ px: 2.5, py: 0.5, '&.Mui-expanded': { bgcolor: '#FDF8F9' } }}
+                sx={{ px: 2.5, py: 0.5, '&.Mui-expanded': { bgcolor: '#F1F5FF' } }}
               >
                 <Box display="flex" justifyContent="space-between" alignItems="center" width="100%" pr={2}>
                   <Typography variant="body1" sx={{ fontWeight: 800, color: '#2D1520' }}>
@@ -244,28 +302,28 @@ export default function ReceiptView({ onPaymentComplete, onCollectBalance }: Rec
                 <Grid container spacing={4}>
                   <Grid item xs={12} md={6} display="flex" flexDirection="column" gap={1.5}>
                     <Box display="flex" justifyContent="space-between">
-                      <Typography variant="body2" sx={{ color: '#7A6069', fontWeight: 600 }}>ပေးချေမှု</Typography>
+                      <Typography variant="body2"                       sx={{ color: '#7A6069', fontWeight: 600 }}>{t('receipt.method')}</Typography>
                       <Typography variant="body2" sx={{ color: '#2D1520', fontWeight: 800 }}>
-                        {item.method === 'cash' ? 'လက်ငင်းငွေသား' : 'မိုဘိုင်းလ်ဖုန်း (QR)'}
+                                              {item.method === 'cash' ? t('receipt.cash') : t('receipt.mobile')}
                       </Typography>
                     </Box>
 
                     <Box display="flex" justifyContent="space-between">
-                      <Typography variant="body2" sx={{ color: '#7A6069', fontWeight: 600 }}>ပြန်အမ်းငွေ</Typography>
+                      <Typography variant="body2" sx={{ color: '#7A6069', fontWeight: 600 }}>{t('receipt.change')}</Typography>
                       <Typography variant="body2" sx={{ color: '#2D1520', fontWeight: 800 }}>
                         {item.change_returned.toLocaleString()} MMK
                       </Typography>
                     </Box>
 
                     <Box display="flex" justifyContent="space-between">
-                      <Typography variant="body2" sx={{ color: '#7A6069', fontWeight: 600 }}>ငွေပေးချေမှု ပုံစံ</Typography>
+                      <Typography variant="body2"                       sx={{ color: '#7A6069', fontWeight: 600 }}>{t('receipt.mode')}</Typography>
                       <Typography variant="body2" sx={{ color: '#2D1520', fontWeight: 800 }}>
-                        {item.mode === 'full' ? 'အပြည့်အဝပေးချေမှု' : 'စရန်ငွေ / ခွဲပေးမှု'}
+                                              {item.mode === 'full' ? t('receipt.fullPay') : t('receipt.splitPay')}
                       </Typography>
                     </Box>
 
                     <Box display="flex" justifyContent="space-between" pt={0.5}>
-                      <Typography variant="body2" sx={{ color: '#7A6069', fontWeight: 600 }}>ယခုလက်ခံရရှိငွေ</Typography>
+                      <Typography variant="body2" sx={{ color: '#7A6069', fontWeight: 600 }}>{t('receipt.paid')}</Typography>
                       <Typography variant="body2" sx={{ color: '#2D1520', fontWeight: 900 }}>
                         {item.paid.toLocaleString()} MMK
                       </Typography>
@@ -277,7 +335,7 @@ export default function ReceiptView({ onPaymentComplete, onCollectBalance }: Rec
                         justifyContent="space-between"
                         sx={{ bgcolor: '#FFF5F5', p: 1.5, borderRadius: '6px', border: '1px solid #FFE3E3' }}
                       >
-                        <Typography variant="body2" sx={{ color: '#E53E3E', fontWeight: 700 }}>ရှင်းရမည့်လက်ကျန်</Typography>
+                        <Typography variant="body2" sx={{ color: '#E53E3E', fontWeight: 700 }}>{t('receipt.remaining')}</Typography>
                         <Typography variant="body2" sx={{ color: '#E53E3E', fontWeight: 900 }}>
                           {(item.total - item.paid).toLocaleString()} MMK
                         </Typography>
@@ -298,14 +356,14 @@ export default function ReceiptView({ onPaymentComplete, onCollectBalance }: Rec
                           borderRadius: '8px'
                         }}
                       >
-                        လက်ကျန်ငွေကောက်ခံရန်
+                        {t('receipt.collectionTitle')}
                       </Button>
                     )}
                   </Grid>
 
                   <Grid item xs={12} md={6}>
                     <Typography variant="caption" sx={{ color: '#C4A3AF', fontWeight: 800, letterSpacing: '0.5px', display: 'block', mb: 1.5 }}>
-                      ပစ္စည်းများ (ITEMS)
+                      {t('receipt.items')}
                     </Typography>
 
                     {item.items && item.items.length > 0 ? (
@@ -331,14 +389,14 @@ export default function ReceiptView({ onPaymentComplete, onCollectBalance }: Rec
                       </Box>
                     ) : (
                       <Typography variant="body2" sx={{ color: '#7A6069', fontStyle: 'italic' }}>
-                        ပစ္စည်းအချက်အလက်များ မရရှိပါ။
+                        {t('receipt.itemsUnavailable')}
                       </Typography>
                     )}
 
                     <Divider sx={{ borderColor: '#F5E1E5', my: 2 }} />
 
                     <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
-                      <Typography variant="body2" sx={{ fontWeight: 800, color: '#2D1520' }}>စုစုပေါင်းငွေ</Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 800, color: '#2D1520' }}>{t('receipt.total')}</Typography>
                       <Typography variant="subtitle1" sx={{ fontWeight: 900, color: '#2563EB' }}>
                         {item.total.toLocaleString()} MMK
                       </Typography>
@@ -362,7 +420,7 @@ export default function ReceiptView({ onPaymentComplete, onCollectBalance }: Rec
                         '&.Mui-disabled': { bgcolor: '#93C5FD', color: '#ffffff' }
                       }}
                     >
-                      ဘောက်ချာဖြတ်ပိုင်းထုတ်မည်
+                      {t('receipt.print')}
                     </Button>
                   </Grid>
                 </Grid>

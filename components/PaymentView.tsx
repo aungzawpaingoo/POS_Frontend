@@ -25,6 +25,7 @@ import {
   CheckCircleOutline as SuccessIcon
 } from '@mui/icons-material'
 import { useAppState } from '@/lib/store'
+import { useT } from '@/lib/i18n'
 
 interface PaymentViewProps {
   orderId?: string
@@ -38,6 +39,7 @@ export default function PaymentView({ orderId, totalAmount = 0, onPaymentComplet
  console.log("Payment View received ", { orderId, totalAmount });
   // const { state, confirmPayment } = useAppState()
   const { state, confirmPayment, addPayment, fetchTransactionDetail } = useAppState()
+    const t = useT()
   const userRole = state.user?.role === 'owner' ? 'owner' : 'employee'
 
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'mobile'>('cash')
@@ -60,7 +62,7 @@ export default function PaymentView({ orderId, totalAmount = 0, onPaymentComplet
           // setOrderData(data); 
         } catch (err) {
           console.error("Failed to load details:", err);
-          setLocalError("အော်ဒါအချက်အလက်ကို တင်ရာတွင် အမှားဖြစ်ပေါ်နေပါသည်။");
+          setLocalError(t('payment.errLoadOrder'));
         }
       }
     };
@@ -106,22 +108,22 @@ export default function PaymentView({ orderId, totalAmount = 0, onPaymentComplet
     setLocalError(null)
 
     if (!orderId) {
-      setLocalError('အော်ဒါအမှတ်စဉ် ရှာမတွေ့ပါ။ ကျေးဇူးပြု၍ POS ကောင်တာမှ ပြန်လည်စတင်ပါ။')
+      setLocalError(t('payment.errNoOrder'))
       return
     }
 
     if (billingMode === 'split' && !depositPaid) {
-      setLocalError('ကျေးဇူးပြု၍ စရန်ငွေပမာဏ ရိုက်ထည့်ပါ။')
+            setLocalError(t('payment.errNeedDeposit'))
       return
     }
 
     if (paymentMethod === 'cash') {
       if (!receivedCash) {
-        setLocalError('ဝယ်သူပေးသော ငွေသားပမာဏ ရိုက်ထည့်ပါ... ')
+              setLocalError(t('payment.errNeedCash'))
         return
       }
       if (parseFloat(receivedCash) < targetedPaymentValue) {
-        setLocalError('လက်ခံရရှိငွေသည် ကျသင့်ငွေထက် နည်းနေပါသည်။')
+              setLocalError(t('payment.errShortCash'))
         return
       }
     }
@@ -129,18 +131,18 @@ export default function PaymentView({ orderId, totalAmount = 0, onPaymentComplet
 
     // Logic for partial/split payments
     if (!isTopUp && billingMode === 'split' && !depositPaid) {
-      setLocalError('ကျေးဇူးပြု၍ စရန်ငွေပမာဏ ရိုက်ထည့်ပါ။');
+            setLocalError(t('payment.errNeedDeposit'));
       return;
     }
 
     // Cash validation
     if (paymentMethod === 'cash') {
       if (!receivedCash) {
-        setLocalError('ဝယ်သူပေးသော ငွေသားပမာဏ ရိုက်ထည့်ပါ...');
+              setLocalError(t('payment.errNeedCash'));
         return;
       }
       if (parseFloat(receivedCash) < targetedPaymentValue) {
-        setLocalError('လက်ခံရရှိငွေသည် ကျသင့်ငွေထက် နည်းနေပါသည်။');
+              setLocalError(t('payment.errShortCash'));
         return;
       }
     }
@@ -219,9 +221,9 @@ export default function PaymentView({ orderId, totalAmount = 0, onPaymentComplet
           <Card sx={{ border: '1px solid #F5E1E5', borderRadius: '12px', boxShadow: 'none', bgcolor: '#2D1520', color: '#ffffff', mb: 3 }}>
             <CardContent sx={{ p: '24px !important' }}>
               <Typography variant="body1" sx={{ color: '#ffffff', fontWeight: 700, mb: 0.5, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                {userRole === 'employee' ? 'စုစုပေါင်း ကျသင့်ငွေ' : 'စုစုပေါင်းရောင်းရငွေ'}
+                {userRole === 'employee' ? t('payment.totalDue') : t('payment.totalSales')}
               </Typography>
-              <Typography variant="h5" sx={{ fontWeight: 900, color: '#FDF8F9', letterSpacing: '-0.03em', mt: 2 }}>
+              <Typography variant="h5" sx={{ fontWeight: 900, color: '#ffffff', letterSpacing: '-0.03em', mt: 2 }}>
                 {financials.grossRevenue.toLocaleString()}.00 MMK
               </Typography>
             </CardContent>
@@ -231,7 +233,7 @@ export default function PaymentView({ orderId, totalAmount = 0, onPaymentComplet
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
               <Box>
                 <Typography variant="body1" sx={{ fontWeight: 800, color: '#2D1520', mb: 1.5 }}>
-                  ငွေပေးချေမှု ပုံစံ
+                  {t('payment.title')}
                 </Typography>
                 <ToggleButtonGroup
                   value={billingMode}
@@ -255,7 +257,7 @@ export default function PaymentView({ orderId, totalAmount = 0, onPaymentComplet
                       '&.Mui-selected': { bgcolor: '#2563EB !important', color: '#ffffff !important' }
                     }}
                   >
-                    အပြည့်အဝ
+                    {t('payment.full')}
                   </ToggleButton>
                   {/* <ToggleButton
                     value="split"
@@ -273,7 +275,7 @@ export default function PaymentView({ orderId, totalAmount = 0, onPaymentComplet
 
               <Box>
                 <Typography variant="body1" sx={{ fontWeight: 800, color: '#2D1520', mb: 2 }}>
-                  ငွေပေးချေမည့် နည်းလမ်း
+                  {t('payment.method')}
                 </Typography>
                 <Grid container spacing={2}>
                   <Grid item xs={6}>
@@ -291,7 +293,7 @@ export default function PaymentView({ orderId, totalAmount = 0, onPaymentComplet
                     >
                       <CardContent sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', py: '16px !important' }}>
                         <CashIcon sx={{ color: paymentMethod === 'cash' ? '#ffffff' : '#2563EB', fontSize: 32, mb: 1 }} />
-                        <Typography variant="body2" sx={{ fontWeight: 700 }}>ငွေသား</Typography>
+                        <Typography variant="body2" sx={{ fontWeight: 700 }}>{t('payment.cash')}</Typography>
                       </CardContent>
                     </Card>
                   </Grid>
@@ -310,7 +312,7 @@ export default function PaymentView({ orderId, totalAmount = 0, onPaymentComplet
                     >
                       <CardContent sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', py: '16px !important' }}>
                         <QrIcon sx={{ color: paymentMethod === 'mobile' ? '#ffffff' : '#2563EB', fontSize: 32, mb: 1 }} />
-                        <Typography variant="body2" sx={{ fontWeight: 700 }}>မိုဘိုင်းလ်ဖုန်း</Typography>
+                        <Typography variant="body2" sx={{ fontWeight: 700 }}>{t('payment.mobile')}</Typography>
                       </CardContent>
                     </Card>
                   </Grid>
@@ -321,7 +323,7 @@ export default function PaymentView({ orderId, totalAmount = 0, onPaymentComplet
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
               <Box>
                 <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#2D1520', mb: 1.5 }}>
-                  ရက်စွဲ စစ်ထုတ်မှု (Date Filter)
+                  {t('payment.dateFilter')}
                 </Typography>
                 <TextField
                   type="date"
@@ -349,9 +351,9 @@ export default function PaymentView({ orderId, totalAmount = 0, onPaymentComplet
                   fullWidth
                   sx={{ gap: 1, '& .MuiToggleButton-root': { border: '1px solid #F5E1E5 !important', borderRadius: '8px !important' } }}
                 >
-                  <ToggleButton value="daily" sx={{ fontWeight: 700, textTransform: 'none', color: '#7A6069', '&.Mui-selected': { bgcolor: '#2563EB !important', color: '#ffffff !important' } }}>နေ့စဉ်</ToggleButton>
-                  <ToggleButton value="monthly" sx={{ fontWeight: 700, textTransform: 'none', color: '#7A6069', '&.Mui-selected': { bgcolor: '#2563EB !important', color: '#ffffff !important' } }}>လချုပ်</ToggleButton>
-                  <ToggleButton value="yearly" sx={{ fontWeight: 700, textTransform: 'none', color: '#7A6069', '&.Mui-selected': { bgcolor: '#2563EB !important', color: '#ffffff !important' } }}>နှစ်ချုပ်</ToggleButton>
+                  <ToggleButton value="daily" sx={{ fontWeight: 700, textTransform: 'none', color: '#7A6069', '&.Mui-selected': { bgcolor: '#2563EB !important', color: '#ffffff !important' } }}>                  {t('payment.daily')}</ToggleButton>
+                                    <ToggleButton value="monthly" sx={{ fontWeight: 700, textTransform: 'none', color: '#7A6069', '&.Mui-selected': { bgcolor: '#2563EB !important', color: '#ffffff !important' } }}>{t('payment.monthly')}</ToggleButton>
+                                    <ToggleButton value="yearly" sx={{ fontWeight: 700, textTransform: 'none', color: '#7A6069', '&.Mui-selected': { bgcolor: '#2563EB !important', color: '#ffffff !important' } }}>{t('payment.yearly')}</ToggleButton>
                 </ToggleButtonGroup>
               </Box>
             </Box>
@@ -364,10 +366,10 @@ export default function PaymentView({ orderId, totalAmount = 0, onPaymentComplet
               <CardContent sx={{ p: 3 }}>
                 {billingMode === 'split' && (
                   <Box sx={{ mb: 3 }}>
-                    <Typography variant="body1" sx={{ fontWeight: 700, color: '#2D1520', mb: 1 }}>လက်ခံရရှိသည့် စရန်ငွေ</Typography>
+                    <Typography variant="body1" sx={{ fontWeight: 700, color: '#2D1520', mb: 1 }}>                    {t('payment.depositReceived')}</Typography>
                     <TextField
                       fullWidth
-                      placeholder="စရန်ငွေပမာဏ ရိုက်ထည့်ပါ..."
+                                          placeholder={t('payment.depositPlaceholder')}
                       type="number"
                       value={depositPaid}
                       onChange={(e) => {
@@ -383,11 +385,11 @@ export default function PaymentView({ orderId, totalAmount = 0, onPaymentComplet
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <Box>
                       <Typography variant="body1" sx={{ fontWeight: 700, color: '#2D1520', mb: 2 }}>
-                        {billingMode === 'split' ? 'ဝယ်သူပေးသော ငွေသားပမာဏ' : 'လက်ခံရရှိသည့် ငွေသား'}
+                        {billingMode === 'split' ? t('payment.customerCash') : t('payment.cashReceived')}
                       </Typography>
                       <TextField
                         fullWidth
-                        placeholder={billingMode === 'split' ? "ပေးချေသည့် ပမာဏ..." : "ငွေပမာဏ ရိုက်ထည့်ပါ..."}
+                                                placeholder={billingMode === 'split' ? t('payment.paidPlaceholder') : t('payment.amountPlaceholder')}
                         type="number"
                         value={receivedCash}
                         onChange={(e) => setReceivedCash(e.target.value)}
@@ -396,8 +398,8 @@ export default function PaymentView({ orderId, totalAmount = 0, onPaymentComplet
                     </Box>
 
                     {parseFloat(receivedCash) > targetedPaymentValue && targetedPaymentValue > 0 && (
-                      <Box sx={{ p: 2, bgcolor: '#FDF8F9', borderRadius: '8px', border: '1px dashed #2563EB', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <Typography variant="body2" sx={{ fontWeight: 700, color: '#7A6069' }}>ပြန်အမ်းငွေ -</Typography>
+                      <Box sx={{ p: 2, bgcolor: '#ffffff', borderRadius: '8px', border: '1px dashed #2563EB', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <Typography variant="body2" sx={{ fontWeight: 700, color: '#7A6069' }}>{t('payment.change')} -</Typography>
                         <Typography variant="subtitle1" sx={{ fontWeight: 900, color: '#2563EB' }}>
                           {(parseFloat(receivedCash) - targetedPaymentValue).toLocaleString()} MMK
                         </Typography>
@@ -405,22 +407,22 @@ export default function PaymentView({ orderId, totalAmount = 0, onPaymentComplet
                     )}
                   </Box>
                 ) : (
-                  <Box sx={{ textAlign: 'center', py: 4, bgcolor: '#FDF8F9', borderRadius: '8px', border: '1px dashed #F5E1E5' }}>
+                  <Box sx={{ textAlign: 'center', py: 4, bgcolor: '#ffffff', borderRadius: '8px', border: '1px dashed #F5E1E5' }}>
                     <Typography variant="body2" sx={{ fontWeight: 700, color: '#7A6069', mb: 1 }}>
-                      {billingMode === 'split' ? 'စရန်ငွေ' : 'ကျသင့်ငွေအပြည့်'} ပေးချေရန် -
+                      {billingMode === 'split' ? t('payment.deposit') : t('payment.full')} {t('payment.toPay')}
                     </Typography>
                     <Typography variant="h4" sx={{ fontWeight: 900, color: '#2563EB', mb: 2 }}>
                       {targetedPaymentValue.toLocaleString()} MMK
                     </Typography>
                     <Typography variant="body2" sx={{ color: '#7A6069', fontWeight: 800, display: 'block', lineHeight: 1.6 }}>
-                      Mobile Payment<br />ဖြင့်စိတ်ချစွာပေးချေနိုင်ပါသည်။
+                                            Mobile Payment<br />{t('payment.mobileHint')}
                     </Typography>
                   </Box>
                 )}
 
                 {billingMode === 'split' && remainingBalance > 0 && remainingBalance < totalAmount && (
-                  <Box sx={{ mt: 3, p: 2, bgcolor: '#FDF8F9', borderRadius: '8px', display: 'flex', justifyContent: 'space-between' }}>
-                    <Typography variant="caption" sx={{ fontWeight: 700, color: '#7A6069' }}>ပစ္စည်းရောက်မှ ရှင်းရမည့်လက်ကျန် -</Typography>
+                  <Box sx={{ mt: 3, p: 2, bgcolor: '#ffffff', borderRadius: '8px', display: 'flex', justifyContent: 'space-between' }}>
+                    <Typography variant="caption" sx={{ fontWeight: 700, color: '#7A6069' }}>{t('payment.pendingBalance')}</Typography>
                     <Typography variant="caption" sx={{ fontWeight: 800, color: '#2D1520' }}>{remainingBalance.toLocaleString()} MMK</Typography>
                   </Box>
                 )}
@@ -467,11 +469,11 @@ export default function PaymentView({ orderId, totalAmount = 0, onPaymentComplet
                   {loading ? (
                     <CircularProgress size={24} color="inherit" />
                   ) : isTopUp ? (
-                    'လက်ကျန်ငွေ ပေးချေမည်'
+                    t('payment.payBalance')
                   ) : billingMode === 'split' ? (
-                    'စရန်ငွေဖြင့် အော်ဒါတင်မည်'
+                                        t('payment.depositOrder')
                   ) : (
-                    'ငွေပေးချေမှု အတည်ပြုမည်'
+                                        t('payment.confirm')
                   )}
                 </Button>
               </Box>
@@ -479,26 +481,26 @@ export default function PaymentView({ orderId, totalAmount = 0, onPaymentComplet
           ) : (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
               <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#2D1520' }}>
-                ဘဏ္ဍာရေးဆိုင်ရာ အချက်အလက်များ ({getFormattedDateString(selectedDate)})
+                {t('payment.financials')} ({getFormattedDateString(selectedDate)})
               </Typography>
 
               <Card sx={{ border: '1px solid #F5E1E5', borderRadius: '8px', boxShadow: 'none' }}>
                 <CardContent sx={{ p: '16px !important', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Typography variant="body2" sx={{ color: '#7A6069', fontWeight: 700 }}>ခန့်မှန်း အရင်းအနှီးတန်ဖိုး</Typography>
+                  <Typography variant="body2" sx={{ color: '#7A6069', fontWeight: 700 }}>{t('payment.estCost')}</Typography>
                   <Typography variant="body1" sx={{ color: '#2D1520', fontWeight: 800 }}>{financials.estimatedCostOfGoods.toLocaleString()}.00 MMK</Typography>
                 </CardContent>
               </Card>
 
               <Card sx={{ border: '1px solid #F5E1E5', borderRadius: '8px', boxShadow: 'none' }}>
                 <CardContent sx={{ p: '16px !important', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Typography variant="body2" sx={{ color: '#7A6069', fontWeight: 700 }}>ခန့်မှန်း အသားတင်အမြတ်</Typography>
+                  <Typography variant="body2" sx={{ color: '#7A6069', fontWeight: 700 }}>{t('payment.estProfit')}</Typography>
                   <Typography variant="body1" sx={{ color: '#2D1520', fontWeight: 800 }}>{financials.netProfitMargin.toLocaleString()}.00 MMK</Typography>
                 </CardContent>
               </Card>
 
               <Card sx={{ border: '1px solid #F5E1E5', borderRadius: '8px', boxShadow: 'none' }}>
                 <CardContent sx={{ p: '16px !important', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Typography variant="body2" sx={{ color: '#7A6069', fontWeight: 700 }}>ကျသင့် ကုန်သွယ်လုပ်ငန်းခွန် (၅%)</Typography>
+                  <Typography variant="body2" sx={{ color: '#7A6069', fontWeight: 700 }}>{t('payment.tax')}</Typography>
                   <Typography variant="body1" sx={{ color: '#2D1520', fontWeight: 800 }}>{financials.commercialTax.toLocaleString()}.00 MMK</Typography>
                 </CardContent>
               </Card>
@@ -516,15 +518,15 @@ export default function PaymentView({ orderId, totalAmount = 0, onPaymentComplet
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', pt: 3 }}>
           <SuccessIcon sx={{ color: '#28a745', fontSize: 64, mb: 2 }} />
           <Typography variant="h6" sx={{ fontWeight: 800, color: '#2D1520', mb: 1 }}>
-            ငွေပေးချေမှု အောင်မြင်ပါသည်
+            {t('payment.done')}
           </Typography>
           <Typography variant="body2" sx={{ color: '#7A6069', fontWeight: 600, mb: 2 }}>
-            {billingMode === 'split' ? 'စရန်ငွေ လက်ခံရရှိပြီးပါပြီ။' : 'ငွေပေးချေမှု လုပ်ငန်းစဉ် ပြီးမြောက်သွားပါပြီ။'}
+                        {billingMode === 'split' ? t('payment.depositDone') : t('payment.processDone')}
           </Typography>
 
           {paymentMethod === 'cash' && receivedCash && (
-            <Box sx={{ bgcolor: '#FDF8F9', p: 1.5, borderRadius: '8px', width: '100%' }}>
-              <Typography variant="caption" sx={{ color: '#7A6069', fontWeight: 700, display: 'block', mb: 0.5 }}>ပြန်အမ်းငွေ</Typography>
+            <Box sx={{ bgcolor: '#ffffff', p: 1.5, borderRadius: '8px', width: '100%' }}>
+              <Typography variant="caption" sx={{ color: '#7A6069', fontWeight: 700, display: 'block', mb: 0.5 }}>{t('payment.change')}</Typography>
               <Typography variant="h5" sx={{ fontWeight: 900, color: '#28a745' }}>
                 {(parseFloat(receivedCash) - targetedPaymentValue).toLocaleString()} MMK
               </Typography>
@@ -538,7 +540,7 @@ export default function PaymentView({ orderId, totalAmount = 0, onPaymentComplet
             onClick={handleCloseSuccessDialog}
             sx={{ bgcolor: '#2D1520', color: '#ffffff', boxShadow: 'none', fontWeight: 700, textTransform: 'none', '&:hover': { bgcolor: '#422030' } }}
           >
-            အိုကေ
+            {t('payment.ok')}
           </Button>
         </DialogActions>
       </Dialog>

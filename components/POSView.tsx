@@ -957,11 +957,17 @@ export default function POSView({ onCheckout, isActive = true }: POSViewProps) {
                         value={selectedCategory === 'All' ? null : selectedCategory}
                         onChange={(_, value) => handleCategorySelect(value || 'All')}
                         noOptionsText={t('common.noCategory', 'အမျိုးအစား မတွေ့ပါ')}
+                        
+                        openOnFocus
+                        filterOptions={(x) => x}
                         renderInput={(params) => (
                           <TextField
                             {...params}
                                                     placeholder={selectedCategory === 'All' ? t('common.allCategories', 'အမျိုးအစား အားလုံး') : selectedCategory}
-                            sx={{
+                            
+                            inputProps={{ ...params.inputProps, readOnly: true }}
+                            
+                                                    sx={{
                               '& .MuiOutlinedInput-root': {
                                 backgroundColor: '#ffffff',
                                 borderRadius: '8px',

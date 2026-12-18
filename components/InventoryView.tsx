@@ -945,12 +945,20 @@ export default function InventoryView({ isActive = true }: { isActive?: boolean 
                   value={filterCategory === "All" ? null : filterCategory}
                   onChange={(_, value) => handleCategoryChange(value || "All")}
                   noOptionsText={t("common.noCategory", "အမျိုးအစား မတွေ့ပါ")}
+                  // ADDED ↓
+                        
+                        openOnFocus
+                        filterOptions={(x) => x}
+                        // ADDED ↑
                   sx={{ mb: 1.5 }}
                   renderInput={(params) => (
                     <TextField
                       {...params}
                                         placeholder={filterCategory === "All" ? t("common.allCategories", "အမျိုးအစား အားလုံး") : filterCategory}
-              sx={{
+                        // ADDED ↓
+                            inputProps={{ ...params.inputProps, readOnly: true }}
+                            // ADDED ↑
+                                        sx={{
                         "& .MuiOutlinedInput-root": {
                           backgroundColor: "#ffffff",
                           borderRadius: "8px",
